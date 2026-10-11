@@ -8,6 +8,19 @@ OpenCode with a harness that screenshots the page, critiques it with a calibrate
 best version and hands the agent a tested pixel-art drawing library) averages 7.4 over the four
 briefs against Opus's 9.1, inside or near the time budget.
 
+## Latest runs: kit v10 (live since 2026-10-11)
+
+Scores from a not-blind Opus judge. Left: Opus 5.5's page for the same brief.
+
+| | Opus 5.5 | kit v10 |
+|---|---|---|
+| Bonsai (Opus 9.0, v10 7.0, 19.3 min) | ![Opus bonsai](results/screenshots/bonsai/opus-5-5-claude-code-ref/desktop-1.png) | ![kit v10 bonsai](results/screenshots/bonsai/qwen3-8-flash-next-kit-v10-speed-1/desktop-1.png) |
+| Lighthouse (Opus 9.0, v10 6.5, 20.5 min) | ![Opus lighthouse](results/screenshots/lighthouse/opus-5-5-claude-code-ref/desktop-1.png) | ![kit v10 lighthouse](results/screenshots/lighthouse/qwen3-8-flash-next-kit-v10-speed-1/desktop-1.png) |
+
+Phone frames: [bonsai](results/screenshots/bonsai/qwen3-8-flash-next-kit-v10-speed-1/phone-0.png),
+[lighthouse](results/screenshots/lighthouse/qwen3-8-flash-next-kit-v10-speed-1/phone-0.png). Every run,
+with its page live: [the site](https://mos-ks.github.io/qwen-benchmarking-dgx-spark/) (newest first).
+
 ![Bonsai brief: quality against time](results/charts/bonsai_quality_vs_time.png)
 
 ![Best run per brief](results/charts/best_per_brief.png)
