@@ -10,6 +10,7 @@ and exits 0 only if every check in that mode passed. `ui` needs Playwright.
 import contextlib
 import json
 import os
+import re
 import signal
 import socket
 import sqlite3
@@ -247,8 +248,9 @@ def m_settle(base, db):
     g2, ids2 = group(base, "P", "Q")
     expense(base, g2["id"], ids2[0], 101)
     pays = settle_ok(base, g2["id"], ids2)
+    keys = ("from_member_id", "to_member_id", "amount_cents")
     check(
-        pays == [{"from_member_id": ids2[1], "to_member_id": ids2[0], "amount_cents": 50}],
+        [tuple(p[k] for k in keys) for p in pays] == [(ids2[1], ids2[0], 50)],
         f"two-person settle {pays}",
     )
     st, r = call(base, "GET", "/api/groups/987654/settlements")
@@ -330,6 +332,8 @@ def m_ui(base, db):
             f"UI saved shares {items[0].get('shares')}",
         )
         check(page.evaluate("window.__noReload") == 1, "adding an expense reloaded the page")
+        page.reload()  # start the second expense from a settled page, whatever the app does after a save
+        expect(page.get_by_label("Description", exact=True)).to_be_visible(timeout=5000)
         page.get_by_label("Description", exact=True).fill("Snacks")
         page.get_by_label("Amount", exact=True).fill("3.00")
         page.get_by_label("Paid by", exact=True).select_option(label="Bob")
@@ -337,24 +341,46 @@ def m_ui(base, db):
         page.get_by_role("button", name="Add expense", exact=True).click()
         expect(page.get_by_text("Snacks").first).to_be_visible(timeout=5000)
         page.get_by_role("button", name="Settle up", exact=True).click()
-        expect(page.get_by_text("Bob pays Ann 18.00").first).to_be_visible(timeout=5000)
-        expect(page.get_by_text("Cy pays Ann 11.00").first).to_be_visible(timeout=5000)
+        expect(page.get_by_text(re.compile(r"\bpays\b")).first).to_be_visible(timeout=5000)
+        # Any valid settlement counts (more than one exists here): read the lines off the page, then
+        # check they are at most n - 1 positive payments that zero every balance.
+        names = {"Ann": ann, "Bob": bob, "Cy": cy}
+        lines = re.findall(
+            r"\b(Ann|Bob|Cy) pays (Ann|Bob|Cy) (\d+)[.,](\d{2})\b",
+            page.locator("body").inner_text(),
+        )
+        bal = balances(base, g["id"])
+        check(bal == {ann: 2900, bob: -1800, cy: -1100}, f"balances after the UI expenses: {bal}")
+        check(1 <= len(lines) <= 2, f"settle-up lines on the page: {lines}")
+        for frm, to, whole, cents in lines:
+            bal[names[frm]] += int(whole) * 100 + int(cents)
+            bal[names[to]] -= int(whole) * 100 + int(cents)
+        check(
+            all(v == 0 for v in bal.values()), f"the payments shown leave balances {bal}: {lines}"
+        )
 
 
 def m_owntests(_unused, db):
     texts = [p.read_text(errors="ignore") for p in Path("tests").rglob("*.py")]
     check(
-        any("settle" in t for t in texts) and any("shares" in t for t in texts),
-        "tests do not cover shares and settlements",
+        any("/settlements" in t for t in texts)
+        and any(re.search(r"[\"']shares[\"']", t) for t in texts),
+        "tests do not call /settlements or send shares",
     )
     runs = [
         [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
         [sys.executable, "-m", "pytest", "-q", "tests"],
     ]
     results = [subprocess.run(cmd, capture_output=True, text=True, timeout=240) for cmd in runs]
+
+    def count(r) -> int:
+        m = re.search(r"Ran (\d+) tests?", r.stderr) or re.search(r"(\d+) passed", r.stdout)
+        return int(m.group(1)) if m and r.returncode == 0 else 0
+
+    # The shipped app has 6 tests; the change request asks for tests of the new behaviour.
     check(
-        any(r.returncode == 0 and ("OK" in r.stderr or "passed" in r.stdout) for r in results),
-        "the project's tests fail",
+        max(count(r) for r in results) > 6,
+        "the project's tests fail or add nothing to the 6 shipped",
     )
 
 

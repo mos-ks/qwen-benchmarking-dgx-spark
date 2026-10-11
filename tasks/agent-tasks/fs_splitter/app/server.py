@@ -158,7 +158,9 @@ class Handler(BaseHTTPRequestHandler):
             for verb, pattern, handler in ROUTES:
                 match = re.fullmatch(pattern, path)
                 if match and verb == method:
-                    status, payload = handler(match, self.read_json() if method == "POST" else {})
+                    body = self.read_json() if method == "POST" else {}
+                    with db.locked():
+                        status, payload = handler(match, body)
                     return self.reply(status, payload)
             raise ApiError(404, "not_found", "no such route")
         except ApiError as e:

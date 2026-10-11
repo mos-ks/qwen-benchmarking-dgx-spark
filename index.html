@@ -48,6 +48,20 @@ h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 3.5
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; }
 .charts img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #fcfcfb; }
 footer { color: var(--muted); font-size: .85rem; }
+section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.35rem; margin: 0 0 .35rem; }
+.fs-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.fs { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.fs th, .fs td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.fs thead th { font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.fs tbody tr:last-child td, .fs tbody tr:last-child th { border-bottom: 0; }
+.fs tbody th { font-weight: 600; font-family: var(--mono); font-size: .82rem; white-space: nowrap; }
+.fs tbody th span { display: block; font: .8rem var(--body); color: var(--muted); white-space: normal; min-width: 14rem; }
+.fs td { white-space: nowrap; }
+.fs td .t { color: var(--muted); }
+.fs td sup { color: var(--muted); }
+.fs td.miss { color: var(--muted); }
+.fs tr.hard th, .fs tr.hard td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.fs-notes { color: var(--muted); font-size: .85rem; margin: .5rem 0 0; padding-left: 1.2rem; }
 @media (prefers-reduced-motion: no-preference) { .shot img { transition: opacity .2s ease; } }
 </style>
 </head>
@@ -55,8 +69,20 @@ footer { color: var(--muted); font-size: .85rem; }
 <div class="wrap">
   <header>
     <h1>Qwen on one DGX Spark vs Claude Opus 5.5</h1>
-    <p class="lede">The same one-shot front-end brief for every model. Opus's page stays on the left; page through the local runs on the right with the arrows, the slider or your keyboard. Scores are 1–10 from a not-blind Opus judge, so judge for yourself. Method and caveats in the <a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark">repository</a>.</p>
+    <p class="lede">A local coding agent (Qwen3.8-Flash-Next on vLLM, driven by OpenCode with a harness kit) against Claude Opus 5.5 on the same tasks: full-stack coding scored by hidden tests, and one-shot front-end briefs where Opus's page stays on the left and you page through the local runs on the right with the arrows, the slider or your keyboard. Method and caveats in the <a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark">repository</a>.</p>
   </header>
+
+  <section aria-labelledby="fs-title">
+    <h2 class="sec" id="fs-title">Full-stack coding, scored by hidden tests</h2>
+    <p class="lede">Each case is a brief or a change request; deterministic tests the agent never sees start the app the way its README says, call the API, restart it and drive the UI in a real browser. Cells show the share of hidden checks passed and the wall-clock time, with the multiple of Opus's time. "One at a time" runs had the GPU to themselves and compare directly with Opus; "two at once" runs shared it with another session, which slows decoding by about a quarter. Shaded rows are the two hardest cases. Raw data: <a href="results/data/fullstack_runs.json">fullstack_runs.json</a>.</p>
+    <div class="fs-wrap"><table class="fs" id="fs"></table></div>
+    <ol class="fs-notes" id="fs-notes"></ol>
+  </section>
+
+  <section aria-labelledby="vis-title">
+    <h2 class="sec" id="vis-title">One-shot front-end briefs, judged by Opus</h2>
+    <p class="lede">Scores are 1–10 from a not-blind Opus judge, so judge for yourself.</p>
+  </section>
 
   <nav class="tabs" role="tablist" aria-label="Brief" id="tabs"></nav>
 
@@ -160,6 +186,55 @@ footer { color: var(--muted); font-size: .85rem; }
     const t = document.createElement("button"); t.role = "tab"; t.dataset.brief = b; t.textContent = b;
     t.addEventListener("click", () => showBrief(b)); tabs.appendChild(t);
   }
+
+  const CASES = {
+    "splitter-feature": "change request in an existing app: a money bug, a feature, a schema migration, API and UI",
+    "notes-fullstack": "multi-user notes app: sessions, per-user privacy, keyset pagination, lost-update protection, idempotent retries, UI",
+    "plants-fullstack": "API, SQLite and web UI from a README, UI driven in a real browser",
+    "habits-api": "standard-library HTTP and SQLite API from an empty folder",
+    "status-page": "static incident status page (mechanical checks only)",
+    "garden-feature": "feature in an existing TypeScript project",
+    "ringbuf-c": "C ring buffer, built with ASan and UBSan",
+    "wordfreq-cli": "Python CLI with an exact output contract",
+    "ledger-cents": "fix two money bugs in an existing Python module",
+    "duration-module": "strict TypeScript module, signatures pinned by type tests",
+  };
+  const HARD = new Set(["splitter-feature", "notes-fullstack"]);
+  const ARMS = [
+    ["Opus 5.5 (Claude Code subagent)", "Opus 5.5"],
+    ["Qwen3.8-Flash-Next + OpenCode + kit v10, serial", "kit v10 · one at a time"],
+    ["Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial", "kit v8.5 · one at a time"],
+    ["Qwen3.8-Flash-Next + OpenCode + kit v8.5", "kit v8.5 · two at once"],
+    ["Qwen3.8-Flash-Next + OpenCode + kit v9", "kit v9 · two at once"],
+  ];
+  function fullstack(rows) {
+    const table = document.getElementById("fs"), notes = document.getElementById("fs-notes");
+    const arms = ARMS.filter(([a]) => rows.some((r) => r.arm === a));
+    const at = (c, a) => rows.find((r) => r.case === c && r.arm === a);
+    const head = table.createTHead().insertRow();
+    for (const label of ["Case", ...arms.map(([, l]) => l)]) { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.appendChild(th); }
+    const body = table.createTBody();
+    const order = Object.keys(CASES).filter((c) => rows.some((r) => r.case === c));
+    let n = 0;
+    for (const c of order) {
+      const tr = body.insertRow(); if (HARD.has(c)) tr.className = "hard";
+      const th = document.createElement("th"); th.scope = "row"; th.textContent = c;
+      const what = document.createElement("span"); what.textContent = CASES[c]; th.appendChild(what); tr.appendChild(th);
+      const opus = at(c, ARMS[0][0]);
+      for (const [a] of arms) {
+        const td = tr.insertCell(), r = at(c, a);
+        if (!r) { td.className = "miss"; td.textContent = "–"; td.title = "not run"; continue; }
+        const min = (r.seconds / 60).toFixed(1);
+        td.append(r.score == null ? "pending" : Number(r.score).toFixed(2).replace(/0$/, ""), " ");
+        const t = document.createElement("span"); t.className = "t";
+        t.textContent = `in ${min} min` + (opus && a !== ARMS[0][0] ? ` · ${(r.seconds / opus.seconds).toFixed(1)}×` : "");
+        td.appendChild(t);
+        if (r.note) { const li = document.createElement("li"); li.textContent = `${c}, ${ARMS.find(([x]) => x === a)[1]}: ${r.note}.`; notes.appendChild(li); const sup = document.createElement("sup"); sup.textContent = " " + ++n; td.appendChild(sup); }
+      }
+    }
+  }
+  fetch("results/data/fullstack_runs.json").then((r) => r.json()).then(fullstack)
+    .catch(() => { document.getElementById("fs-notes").textContent = "Could not load results/data/fullstack_runs.json."; });
 
   fetch("results/data/visual_runs.json").then((r) => r.json()).then((data) => {
     runs = data.map((r) => ({ ...r, minutes: Number(r.minutes), score: Number(r.score) }));

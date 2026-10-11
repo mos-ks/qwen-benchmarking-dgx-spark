@@ -85,7 +85,27 @@ OpenCode server with the kit. Score is the weighted share of hidden checks passe
   schema migration, API, money logic and UI). Each hidden mode was checked against a reference
   implementation and against mutants that make one typical mistake (a 403 that leaks a note exists,
   last write wins, a retried POST that duplicates, editing a shipped migration instead of adding one).
-  Runs in progress. Raw data: [`results/data/fullstack_runs.json`](results/data/fullstack_runs.json).
+  Raw data: [`results/data/fullstack_runs.json`](results/data/fullstack_runs.json).
+
+The times above for v8.5 and v9 come from two sessions sharing the GPU, which slows decoding by about
+26%. The serial A/B below runs one session at a time, so its times compare directly with Opus's
+(in progress; the [site](https://mos-ks.github.io/qwen-benchmarking-dgx-spark/) shows the latest).
+Kit v10 is v8.5 plus speed changes: a thinking-token budget (8192 on the first turn, 4096 after), no
+effort switch after a critique (it re-prefilled the whole context), a bash guard (a `pkill -f` pattern
+no longer matches its own shell, servers started in the foreground move to the background with a log,
+background jobs no longer hold the tool's output pipe), and autonomous-mode rules in `AGENTS.md`.
+
+| Case | Opus 5.5 | kit v8.5, serial | kit v10, serial |
+|---|---|---|---|
+| `splitter-feature` | 1.0 in 6.7 min | 1.0 in 11.0 min (1.6x) | 1.0 in 13.8 min (2.1x), run before the background-job fix: 2 min lost to a held pipe |
+| `notes-fullstack` | browser check pending, 21.6 min | 1.0 in 36.2 min (1.7x) | 1.0 in 20.4 min (0.9x) |
+| `plants-fullstack` | 1.0 in 9.5 min | 1.0 in 9.8 min (1.0x) | running |
+
+- **On notes, v10 matched Opus's time.** v8.5 lost 8.8 minutes to tool time: two shell commands ran to
+  the 120 s tool limit (a `pkill -f` that killed its own shell, and a backgrounded `&&` list that held
+  the output pipe) and its test suite took 40 s per run. v10's bash guard rewrites both commands so they
+  return at once, and the thinking budget cut reasoning tokens from 32.8k to 19.6k.
+- The Opus notes run read files outside its workspace, so its time is not a clean baseline.
 
 Two hidden-test bugs were found and fixed on the way, and every run was rescored with the fixed checks:
 the pytest check of two cases used a `${env:...}` reference the runner did not expand (every agent
@@ -160,7 +180,7 @@ an ISO date where the README asks only for "the next watering date".
 | kit v8.4 | kit v8.3 plus a foam fix for cliffs |
 | kit v8.5 (live) | kit v8.4 plus phase-split reasoning: the plugin sets `reasoning_effort` per request, `xhigh` for the first request after the brief, `medium` for the first after each critique, `low` otherwise |
 | kit v9 | kit v8.5 plus a `PLAN.md` step (requirements checklist, design, acceptance checks) and a check supervisor that runs the project's own checks when the agent stops and sends failures back |
-| kit v10 (in test) | kit v8.5 plus the check supervisor and one fresh-context [`spec-review`](harness/tools/spec-review) on stop: a separate model call compares the request and README with the code and lists unmet requirements |
+| kit v10 (in test) | kit v8.5 plus speed changes: a thinking-token budget (8192 on the first turn, 4096 after), `xhigh` effort only on the first request (no switch after a critique, which re-prefilled the whole context), a bash guard (bracketed `pkill -f` patterns, foreground servers moved to the background with a log, background jobs detached from the tool's output pipe), a non-blocking mid-course look, and autonomous-mode rules in `AGENTS.md` (batch independent tool calls, scratch files in `.scratch/`, no plan files, fast test suites). A first v10 with the check supervisor and a fresh-context [`spec-review`](harness/tools/spec-review) on stop was parked: review found too many false requirements |
 
 Third-party skills used (not redistributed here; install from their repos):
 [obra/superpowers](https://github.com/obra/superpowers) (TDD, debugging, verification, plans),

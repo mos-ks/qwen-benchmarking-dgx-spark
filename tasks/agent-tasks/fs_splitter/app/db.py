@@ -29,7 +29,7 @@ MIGRATIONS = [
     """,
 ]
 
-_lock = threading.Lock()
+_lock = threading.RLock()
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
@@ -50,5 +50,6 @@ def migrate(conn: sqlite3.Connection) -> None:
 
 
 def locked():
-    """One writer at a time: http.server handles requests on threads."""
+    """One request at a time on the shared connection: http.server handles requests on threads, and a
+    sqlite3 connection must not be used by two threads at once. Re-entrant, so handlers may nest it."""
     return _lock

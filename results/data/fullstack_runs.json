@@ -166,5 +166,57 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v9",
   "score": 1.0,
   "seconds": 481
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Opus 5.5 (Claude Code subagent)",
+  "score": 1.0,
+  "seconds": 402
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Opus 5.5 (Claude Code subagent)",
+  "score": null,
+  "seconds": 1294,
+  "note": "browser check not scored yet; the agent read files outside its workspace"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 661
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 2172,
+  "note": "two shell commands hung to the 120 s tool limit"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 591
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 831,
+  "note": "run before the background-job fix; lost 120 s to a held shell pipe"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 1226
  }
 ]
