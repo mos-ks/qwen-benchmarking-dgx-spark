@@ -99,13 +99,19 @@ background jobs no longer hold the tool's output pipe), and autonomous-mode rule
 |---|---|---|---|
 | `splitter-feature` | 1.0 in 6.7 min | 1.0 in 11.0 min (1.6x) | 1.0 in 13.8 min (2.1x), run before the background-job fix: 2 min lost to a held pipe |
 | `notes-fullstack` | browser check pending, 21.6 min | 1.0 in 36.2 min (1.7x) | 1.0 in 20.4 min (0.9x) |
-| `plants-fullstack` | 1.0 in 9.5 min | 1.0 in 9.8 min (1.0x) | running |
+| `plants-fullstack` | 1.0 in 9.5 min | 1.0 in 9.8 min (1.0x) | 1.0 in 16.9 min (1.8x) |
+| `habits-api` | 1.0 in 5.3 min | 1.0 in 15.4 min (2.9x) | 1.0 in 13.4 min (2.6x) |
+| **All four** | **1.00**, 43.1 min | **1.00**, 72.5 min (1.7x) | **1.00**, 64.7 min (1.5x) |
 
 - **On notes, v10 matched Opus's time.** v8.5 lost 8.8 minutes to tool time: two shell commands ran to
   the 120 s tool limit (a `pkill -f` that killed its own shell, and a backgrounded `&&` list that held
   the output pipe) and its test suite took 40 s per run. v10's bash guard rewrites both commands so they
   return at once, and the thinking budget cut reasoning tokens from 32.8k to 19.6k.
 - The Opus notes run read files outside its workspace, so its time is not a clean baseline.
+- **Decoding is now the bottleneck.** Across the four cases v10 spent 6.6 minutes in tools (2 of them in
+  the splitter pipe hang); the other 58 minutes are the model writing 28k to 51k tokens per case,
+  reasoning included, at about 42 tokens a second. One run per case per kit,
+  so single-case differences (plants went the other way) are within run-to-run noise.
 
 Two hidden-test bugs were found and fixed on the way, and every run was rescored with the fixed checks:
 the pytest check of two cases used a `${env:...}` reference the runner did not expand (every agent

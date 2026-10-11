@@ -218,5 +218,27 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
   "score": 1.0,
   "seconds": 1226
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 1016
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 926,
+  "note": "two opening reasoning blocks of 12.4k and 11.4k tokens"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 806
  }
 ]
