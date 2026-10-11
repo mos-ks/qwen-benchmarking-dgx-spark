@@ -28,11 +28,18 @@ const CHECKPOINT_MIN = Number(process.env.VISUAL_SUPERVISOR_CHECKPOINT_MIN ?? 10
 // reverts (logged: 8, 8, 7 reverted, 7 reverted, ... until the budget ran out).
 const PLATEAU = Number(process.env.VISUAL_SUPERVISOR_PLATEAU ?? 2);
 const PLATEAU_FLOOR = Number(process.env.VISUAL_SUPERVISOR_PLATEAU_FLOOR ?? 7);
-// Phase-split reasoning: think hard where it pays (planning the page, planning a fix) and briefly
-// everywhere else. The first model request after the user's brief uses PLAN_EFFORT, the first after
-// each harness critique uses FIX_EFFORT; later requests keep the model's configured effort.
+// Phase-split reasoning: think hard where it pays (planning the page) and briefly everywhere else.
+// The first model request after the user's brief uses PLAN_EFFORT; later requests keep the model's
+// configured effort. FIX_EFFORT (the first request after each harness critique) is off by default:
+// the chat template writes the effort sentence at the top of the system prompt, so every switch
+// re-prefills the whole conversation (50-78k tokens, about a minute, twice per critique).
 const PLAN_EFFORT = process.env.VISUAL_SUPERVISOR_PLAN_EFFORT ?? "xhigh";
-const FIX_EFFORT = process.env.VISUAL_SUPERVISOR_FIX_EFFORT ?? "medium";
+const FIX_EFFORT = process.env.VISUAL_SUPERVISOR_FIX_EFFORT ?? "";
+// Hard cap on reasoning tokens per request (vLLM thinking_token_budget). Typical steps reason for
+// under a hundred tokens; single runaway blocks of 5-13k tokens drove most of the run-to-run swings
+// (one case took 70 s in one run and 481 s in the next). 0 disables the cap.
+const PLAN_THINK_BUDGET = Number(process.env.VISUAL_SUPERVISOR_PLAN_THINK_BUDGET ?? 8192);
+const THINK_BUDGET = Number(process.env.VISUAL_SUPERVISOR_THINK_BUDGET ?? 4096);
 const seenUserMessages = new Map(); // sessionID -> Set of user message ids already planned for
 // Keep the best round: models often make a page worse while "fixing" it (scores 8 then 7), so the
 // harness snapshots the project after every critique that beats the best so far, restores that
@@ -77,14 +84,24 @@ function sizeOf(path) {
   return readdirSync(path).reduce((sum, n) => sum + sizeOf(join(path, n)), 0);
 }
 
-function snapshot(directory) {
+function snapshot(directory, name = SNAP) {
   const entries = projectEntries(directory);
   const bytes = entries.reduce((sum, n) => sum + sizeOf(join(directory, n)), 0);
   if (bytes > SNAP_MAX_BYTES) return false;
-  const dst = join(directory, SNAP);
+  const dst = join(directory, name);
   rmSync(dst, { recursive: true, force: true });
   mkdirSync(dst, { recursive: true });
   for (const n of entries) cpSync(join(directory, n), join(dst, n), { recursive: true });
+  return true;
+}
+
+// Makes the snapshot taken when the mid-course look started the best version.
+function promote(directory) {
+  const src = join(directory, SNAP + "-pending");
+  if (!existsSync(src)) return false;
+  const dst = join(directory, SNAP);
+  rmSync(dst, { recursive: true, force: true });
+  cpSync(src, dst, { recursive: true });
   return true;
 }
 
@@ -117,6 +134,13 @@ export const VisualSupervisor = async ({ client, $, directory }) => ({
       log(`chat.params error: ${err?.stack ?? err}`);
     }
   },
+  "tool.execute.before": async (input, output) => {
+    try {
+      guardBash(input, output);
+    } catch (err) {
+      log(`bash guard error: ${err?.stack ?? err}`);
+    }
+  },
   "tool.execute.after": async (input, output) => {
     try {
       await checkpoint({ client, $, directory }, input, output);
@@ -128,19 +152,21 @@ export const VisualSupervisor = async ({ client, $, directory }) => ({
 });
 
 function effort(input, output) {
-  if (process.env.VISUAL_SUPERVISOR === "off" || (!PLAN_EFFORT && !FIX_EFFORT)) return;
+  if (process.env.VISUAL_SUPERVISOR === "off") return;
   const kwargs = output.options?.chat_template_kwargs;
   if (!kwargs || kwargs.enable_thinking !== true) return; // thinking off stays off
   const msgId = input.message?.id;
-  if (!msgId) return;
   let seen = seenUserMessages.get(input.sessionID);
   if (!seen) {
     seen = new Set();
     seenUserMessages.set(input.sessionID, seen);
   }
-  if (seen.has(msgId)) return;
-  const first = seen.size === 0;
-  seen.add(msgId);
+  const fresh = Boolean(msgId) && !seen.has(msgId);
+  const first = fresh && seen.size === 0;
+  if (fresh) seen.add(msgId);
+  const budget = first ? PLAN_THINK_BUDGET : THINK_BUDGET;
+  if (budget > 0) output.options.thinking_token_budget = budget;
+  if (!fresh) return;
   const level = first ? PLAN_EFFORT : FIX_EFFORT;
   if (!level) return;
   output.options.chat_template_kwargs = { ...kwargs, reasoning_effort: level };
@@ -158,29 +184,160 @@ async function runLook({ client, $, directory }, id) {
     .text();
   log(`look returned ${out.length} chars: ${out.slice(0, 160).replace(/\n/g, " ")}`);
   const score = Number((out.match(/SCORE:\s*(\d+(?:\.\d+)?)/i) || [])[1] ?? NaN);
-  return { out, score, critique: out.replace(/^screenshots:.*$/m, "").trim() };
+  // look's own "Round 4 of 1000" lines describe the budget the harness lifted; the harness says which
+  // round this is itself.
+  const critique = out
+    .replace(/^screenshots:.*$/m, "")
+    .replace(/^\s*(This was round|Round) \d+ of \d+\b.*$/gim, "")
+    .trim();
+  return { out, score, critique };
 }
 
+// The look runs in the background: awaiting it here stalled the agent for 35-50 s, and the request
+// after the stall re-prefilled the whole conversation. Its critique rides on the first tool result
+// that finishes after it is ready. The project is snapshotted when the look starts, so keep-best
+// stores the version that was scored, not whatever the agent wrote while the critic was thinking.
 async function checkpoint(ctx, input, output) {
   if (!(CHECKPOINT_MIN >= 0) || process.env.VISUAL_SUPERVISOR === "off" || typeof output?.output !== "string") return;
   const s = session(input.sessionID);
+  const pending = s.pendingLook;
+  if (pending) {
+    if (!pending.done) return;
+    s.pendingLook = null;
+    if (pending.text) output.output += pending.text;
+    return;
+  }
   if (s.checkpointed || s.done || s.rounds > 0) return;
   const elapsedMin = (Date.now() - s.started) / 60000;
   if (elapsedMin < CHECKPOINT_MIN || !wroteThePage(ctx.directory, s)) return;
   s.checkpointed = true;
-  const { out, score, critique } = await runLook(ctx, input.sessionID);
-  log(`checkpoint ${input.sessionID} score=${score} at ${elapsedMin.toFixed(1)}min`);
-  if (!/VERDICT:/i.test(out)) return;
-  // Snapshot only: restoring files under an agent that is mid-edit would only confuse it.
-  if (Number.isFinite(score) && (s.best === undefined || score > s.best) && snapshot(ctx.directory)) {
-    s.best = score;
-    s.bestCritique = critique;
+  const look = { done: false, text: "" };
+  s.pendingLook = look;
+  const scored = snapshot(ctx.directory, SNAP + "-pending");
+  runLook(ctx, input.sessionID)
+    .then(({ out, score, critique }) => {
+      log(`checkpoint ${input.sessionID} score=${score} at ${elapsedMin.toFixed(1)}min`);
+      if (!/VERDICT:/i.test(out)) return;
+      // Snapshot only: restoring files under an agent that is mid-edit would only confuse it.
+      if (scored && Number.isFinite(score) && (s.best === undefined || score > s.best) && promote(ctx.directory)) {
+        s.best = score;
+        s.bestCritique = critique;
+      }
+      look.text =
+        `\n\n[mid-course visual check by the harness at minute ${Math.round(elapsedMin)}, not part of the tool output] ` +
+        `A vision model looked at ${PAGE} as it was then:\n\n${critique}\n\n` +
+        `Fold the unmet requirements and top fixes into the work you are doing now. If the page is still unfinished, finish it first. ` +
+        `Do not run look yourself; the harness checks again when you stop.`;
+    })
+    .catch((err) => log(`checkpoint error: ${err?.stack ?? err}`))
+    .finally(() => {
+      look.done = true;
+      rmSync(join(ctx.directory, SNAP + "-pending"), { recursive: true, force: true });
+    });
+}
+
+// Bash guard. Two patterns cost full-stack runs minutes: `pkill -f <pattern>` matches its own shell
+// (whose command line contains the pattern) and kills the tool call; a server started in the
+// foreground blocks the tool until its 120 s timeout. The guard rewrites both before they run.
+const CH = String.raw`[^\s;&|<>]`;
+const ENV = String.raw`(?:[A-Z_][A-Z0-9_]*=${CH}+\s+)*`;
+const SERVER_FILE = String.raw`(?!${CH}*test)${CH}*(?:server|app|main|manage)${CH}*`;
+const LAUNCHER = new RegExp(
+  String.raw`^${ENV}(?:python3?\s+(?:-m\s+(?:http\.server|uvicorn|flask)|${SERVER_FILE}\.py)` +
+    String.raw`|(?:\.\/|bash\s+|sh\s+)start\.sh|node\s+(?:--${CH}+\s+)*${SERVER_FILE}\.(?:m?js|ts)` +
+    String.raw`|npm\s+(?:run\s+)?(?:dev|start|serve)|uvicorn|flask\s+run)(?:\s+${CH}+)*\s*$`,
+);
+
+function fixPkill(command) {
+  return command.replace(
+    /\b(pkill|pgrep)((?:\s+-[A-Za-z0-9]+)*?\s+-f(?:\s+-[A-Za-z0-9]+)*\s+)(?:'([^']*)'|"([^"]*)"|([^\s;&|'"]+))/g,
+    (all, tool, flags, sq, dq, bare) => {
+      const pattern = sq ?? dq ?? bare;
+      if (!pattern || !/^[A-Za-z0-9]/.test(pattern)) return all;
+      const q = dq !== undefined ? '"' : "'";
+      return `${tool}${flags}${q}[${pattern[0]}]${pattern.slice(1)}${q}`;
+    },
+  );
+}
+
+// A background job only lets the tool return if it does not hold the tool's output pipe. `x &` without
+// redirects holds it, and so does `a && x > log 2>&1 &`: the `&` backgrounds the whole && list, whose
+// subshell keeps the pipe open while it waits for x. Both blocked full-stack runs for 120 s. This gives
+// every top-level background job its own redirects and runs a backgrounded && tail in its own subshell.
+function topLevel(cmd) {
+  const bg = [];
+  const seps = [];
+  const ands = [];
+  let quote = null;
+  let depth = 0;
+  for (let i = 0; i < cmd.length; i++) {
+    const c = cmd[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (c === "\\" && quote === '"') i++;
+      continue;
+    }
+    if (c === "'" || c === '"') quote = c;
+    else if (c === "\\") i++;
+    else if (c === "(" || c === "{") depth++;
+    else if (c === ")" || c === "}") depth--;
+    else if (depth === 0 && (c === ";" || c === "\n")) seps.push(i);
+    else if (depth === 0 && c === "&") {
+      if (cmd[i + 1] === "&") {
+        ands.push(i);
+        i++;
+      } else if (cmd[i - 1] !== ">" && cmd[i + 1] !== ">" && cmd[i - 1] !== "|") bg.push(i);
+    }
   }
-  output.output +=
-    `\n\n[mid-course visual check by the harness at minute ${Math.round(elapsedMin)}, not part of the tool output] ` +
-    `A vision model looked at ${PAGE} as it is now:\n\n${critique}\n\n` +
-    `Fold the unmet requirements and top fixes into the work you are doing now. If the page is still unfinished, finish it first. ` +
-    `Do not run look yourself; the harness checks again when you stop.`;
+  return { bg, seps, ands };
+}
+
+function detachBackground(cmd) {
+  const { bg, seps, ands } = topLevel(cmd);
+  if (!bg.length || /(^|[;&|\n]\s*)wait\b/.test(cmd)) return cmd;
+  let out = cmd;
+  let changed = false;
+  for (const at of [...bg].reverse()) {
+    const start = Math.max(-1, ...seps.filter((i) => i < at), ...bg.filter((i) => i < at)) + 1;
+    const lastAnd = Math.max(-1, ...ands.filter((i) => i > start && i < at));
+    const head = lastAnd >= 0 ? cmd.slice(start, lastAnd + 2) : cmd.slice(start, start);
+    const job = cmd.slice(lastAnd >= 0 ? lastAnd + 2 : start, at).trim();
+    const hasOut = /(^|[^0-9&>])>{1,2}\s*\S|&>/.test(job);
+    const hasErr = /2>|&>/.test(job);
+    if (lastAnd < 0 && hasOut && hasErr) continue;
+    const redirected = `${job}${hasOut ? "" : " > .bg.log"}${hasErr ? "" : " 2>&1"}${/<\s*\S/.test(job) ? "" : " < /dev/null"}`;
+    // The && head stays inside a subshell, as it was when the whole list ran in the background.
+    const replacement = lastAnd >= 0 ? ` ( ${head.trim()} ( ${redirected} & ) ) ;` : `${cmd.slice(start, at).match(/^\s*/)[0]}${redirected} &`;
+    out = out.slice(0, start) + replacement + out.slice(at + 1);
+    changed = true;
+  }
+  return changed ? `${out}\necho "[harness] background jobs were detached from this tool; output without its own log goes to .bg.log"` : out;
+}
+
+function rewriteBash(command) {
+  const detached = detachBackground(fixPkill(command));
+  if (detached !== fixPkill(command)) return detached;
+  const cmd = detached;
+  const m = /^(\s*cd\s+[^\s;&|]+\s*&&\s*)?([^\n]+)$/.exec(cmd);
+  if (!m) return cmd;
+  const body = m[2].trim();
+  if (/\b(nohup|setsid|timeout)\b/.test(body) || !LAUNCHER.test(body)) return cmd;
+  const program = body.replace(new RegExp(`^${ENV}`), "").replace(/['"]/g, "");
+  return (
+    `${m[1] ?? ""}{ setsid nohup ${body} > .server.log 2>&1 < /dev/null & } ; sleep 3; tail -n 20 .server.log; ` +
+    `echo "[harness] started in the background (in the foreground it would block this tool for 120 s). ` +
+    `Log: .server.log. Stop it with: pkill -f '[${program[0]}]${program.slice(1)}'"`
+  );
+}
+
+function guardBash(input, output) {
+  if (input.tool !== "bash" || process.env.BASH_GUARD === "off" || typeof output?.args?.command !== "string") return;
+  const before = output.args.command;
+  const after = rewriteBash(before);
+  if (after !== before) {
+    output.args.command = after;
+    log(`bash guard ${input.sessionID}: ${before.slice(0, 120)} -> ${after.slice(0, 160)}`);
+  }
 }
 
 function nudge(directory, input, output) {
@@ -207,6 +364,7 @@ async function handle({ client, $, directory, event }) {
     const s = session(id);
     if (event.type !== "session.idle" || s.done) return;
 
+    s.pendingLook = null; // a mid-course critique that has not been delivered is superseded by this look
     const page = join(directory, PAGE);
     log(`idle ${id} page=${existsSync(page)} rounds=${s.rounds}`);
     // Only sessions that wrote or changed the page in this session: everything else is not UI work.

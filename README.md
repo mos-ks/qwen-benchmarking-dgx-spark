@@ -62,7 +62,7 @@ way its README says, call the API, restart it, and drive the UI in a real browse
 Opus 5.5 ran each case as a Claude Code subagent restricted to the workspace; Qwen ran through the
 OpenCode server with the kit. Score is the weighted share of hidden checks passed; time is wall clock.
 
-| Case | What it tests | Opus 5.5 | kit v8.5 (live) | kit v9 |
+| Case | What it tests | Opus 5.5 | kit v8.5 | kit v9 |
 |---|---|---|---|---|
 | `ledger-cents` | fix two money bugs in an existing Python module | 1.0 in 0.7 min | 1.0 in 0.9 min | 1.0 in 1.2 min |
 | `ringbuf-c` | C ring buffer, built with ASan and UBSan | 1.0 in 0.8 min | 1.0 in 5.1 min | 1.0 in 1.0 min |
@@ -202,9 +202,9 @@ an ISO date where the README asks only for "the next watering date".
 | kit v8.2 | kit v8.1 plus a windswept/pine tree and connected rock foam in the drawing library |
 | kit v8.3 | kit v8.2 plus a plateau stop (two looks in a row without beating the best version, once the best is 7 or more), a critic that flags a cut-off or tiny main subject, condensed craft rules, and replayed reasoning across turns (`interleaved: reasoning_content`) |
 | kit v8.4 | kit v8.3 plus a foam fix for cliffs |
-| kit v8.5 (live) | kit v8.4 plus phase-split reasoning: the plugin sets `reasoning_effort` per request, `xhigh` for the first request after the brief, `medium` for the first after each critique, `low` otherwise |
+| kit v8.5 | kit v8.4 plus phase-split reasoning: the plugin sets `reasoning_effort` per request, `xhigh` for the first request after the brief, `medium` for the first after each critique, `low` otherwise |
 | kit v9 | kit v8.5 plus a `PLAN.md` step (requirements checklist, design, acceptance checks) and a check supervisor that runs the project's own checks when the agent stops and sends failures back |
-| kit v10 (in test) | kit v8.5 plus speed changes: a thinking-token budget (8192 on the first turn, 4096 after), `xhigh` effort only on the first request (no switch after a critique, which re-prefilled the whole context), a bash guard (bracketed `pkill -f` patterns, foreground servers moved to the background with a log, background jobs detached from the tool's output pipe), a non-blocking mid-course look, and autonomous-mode rules in `AGENTS.md` (batch independent tool calls, scratch files in `.scratch/`, no plan files, fast test suites). A first v10 with the check supervisor and a fresh-context [`spec-review`](harness/tools/spec-review) on stop was parked: review found too many false requirements |
+| kit v10 (live since 2026-10-11) | kit v8.5 plus speed changes: a thinking-token budget (8192 on the first turn, 4096 after), `xhigh` effort only on the first request (no switch after a critique, which re-prefilled the whole context), a bash guard (bracketed `pkill -f` patterns, foreground servers moved to the background with a log, background jobs detached from the tool's output pipe), a non-blocking mid-course look, and autonomous-mode rules in `AGENTS.md` (batch independent tool calls, scratch files in `.scratch/`, no plan files, fast test suites). A first v10 with the check supervisor and a fresh-context [`spec-review`](harness/tools/spec-review) on stop was parked: review found too many false requirements |
 
 Third-party skills used (not redistributed here; install from their repos):
 [obra/superpowers](https://github.com/obra/superpowers) (TDD, debugging, verification, plans),
@@ -261,8 +261,9 @@ unless noted. Opus 5.5 averages 9.1 on the same briefs.
 | kit v8.2, thinking low | 7.5, 6.5 | 7.5, 8.0 | 7.0 | 8.0 | 7.4 |
 | kit v8.3, thinking low | 6.5, 7.5 | 7.5, 7.5 | | | 7.3 (two briefs) |
 | kit v8.4, thinking low | 7.5 | 7.5 | | | 7.5 (two briefs) |
-| kit v8.5, phase-split thinking (live) | 8.0, 7.5 | 7.5, 7.5 | queued | queued | 7.6 (two briefs) |
+| kit v8.5, phase-split thinking | 8.0, 7.5, 7.5 | 7.5, 7.5, 7.5 | | | 7.6 (two briefs) |
 | kit v9 | 7.5 | 6.5 | 7.5 | 8.0 | 7.4 |
+| kit v10, speed (live) | 7.0 | 6.5 | | | 6.8 (two briefs, one run each) |
 
 Single runs swing by a point or more (the same setup produced a 3.5 and a 7.5 lighthouse), so read
 the means, not single cells. Thinking low wins on the windmill every time (8.0, 8.0 against 6.5, 7.0)

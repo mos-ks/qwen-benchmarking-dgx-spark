@@ -30,6 +30,7 @@ These rules apply in every project. A project's own AGENTS.md adds to them and w
 - Small diffs. Never bundle a refactor with a bug fix.
 - No TODOs, placeholder bodies, dummy data or hardcoded results in place of real logic.
 - Do not create summary, report, notes or README files unless asked.
+- Issue independent reads, searches and file writes together, as several tool calls in one response.
 
 ## Git
 
@@ -41,7 +42,15 @@ These rules apply in every project. A project's own AGENTS.md adds to them and w
 
 - Do not ask the user questions mid-task: there may be nobody to answer. Pick the most sensible
   default, build it, and state the choice in your final message.
-- Stay inside the project directory. Paths outside it are denied.
+- Stay inside the project directory. Paths outside it are denied. Put scratch files (seed scripts,
+  smoke-test databases) in `.scratch/` inside the project, never in `/tmp`.
+- Skills written for a human in the loop (plan documents, design interviews, hand-offs, approval
+  steps): follow their technical steps and skip the ceremony. Write no plan files unless asked.
+- Start a server in the background on a line of its own, with its own log, poll until it answers,
+  and stop it when you are done: `(setsid nohup ./start.sh > .server.log 2>&1 < /dev/null &)`. A
+  server in the foreground, or a background job that still writes to the terminal, blocks the tool
+  for two minutes.
+- Keep test suites fast (under 30 seconds): start a test server once per module, not once per test.
 
 ## When stuck
 
@@ -51,7 +60,7 @@ These rules apply in every project. A project's own AGENTS.md adds to them and w
 
 | Task | Load first |
 |---|---|
-| Any new feature or multi-step change | `writing-plans`, then `incremental-implementation` |
+| Any new feature or multi-step change | `incremental-implementation` |
 | Writing or changing behavior | `test-driven-development` |
 | A bug, failing test or crash | `systematic-debugging` |
 | About to say done, fixed or working | `verification-before-completion` |
