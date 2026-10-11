@@ -97,11 +97,11 @@ background jobs no longer hold the tool's output pipe), and autonomous-mode rule
 
 | Case | Opus 5.5 | kit v8.5, serial | kit v10, serial |
 |---|---|---|---|
-| `splitter-feature` | 1.0 in 6.7 min | 1.0 in 11.0 min (1.6x) | 1.0 in 13.8 min (2.1x), run before the background-job fix: 2 min lost to a held pipe |
-| `notes-fullstack` | browser check pending, 21.6 min | 1.0 in 36.2 min (1.7x) | 1.0 in 20.4 min (0.9x) |
+| `splitter-feature` | 1.0 in 6.7 min | 1.0 in 11.0 min (1.6x) | 1.0 in 13.8 min (2.1x), run before the background-job fix: 2 min lost to a held pipe; rerun after it: 1.0 in 6.0 min (0.9x) |
+| `notes-fullstack` | 1.0 in 21.6 min | 1.0 in 36.2 min (1.7x) | 1.0 in 20.4 min (0.9x) |
 | `plants-fullstack` | 1.0 in 9.5 min | 1.0 in 9.8 min (1.0x) | 1.0 in 16.9 min (1.8x) |
 | `habits-api` | 1.0 in 5.3 min | 1.0 in 15.4 min (2.9x) | 1.0 in 13.4 min (2.6x) |
-| **All four** | **1.00**, 43.1 min | **1.00**, 72.5 min (1.7x) | **1.00**, 64.7 min (1.5x) |
+| **All four** (first runs) | **1.00**, 43.1 min | **1.00**, 72.5 min (1.7x) | **1.00**, 64.7 min (1.5x) |
 
 - **On notes, v10 matched Opus's time.** v8.5 lost 8.8 minutes to tool time: two shell commands ran to
   the 120 s tool limit (a `pkill -f` that killed its own shell, and a backgrounded `&&` list that held

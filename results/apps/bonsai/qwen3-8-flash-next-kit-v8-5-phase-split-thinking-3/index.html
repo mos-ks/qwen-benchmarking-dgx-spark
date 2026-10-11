@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bonsai in the wind</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d6eaf6; }
+  canvas { display: block; }
+  #caption {
+    position: fixed; left: 12px; bottom: 10px; z-index: 2;
+    font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.24em; color: #6a4a32; opacity: 0.75;
+    user-select: none; pointer-events: none; text-transform: lowercase;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="caption">bonsai &middot; breeze</div>
+<script src="pixel-kit.js"></script>
+<script>
+const R = PK.ramps;
+const potPal  = { ".": null, a: "#3a1218", b: "#6e1e22", c: "#a8322c", d: "#d65a40", e: "#f09070" };
+const woodPal = { ".": null, a: "#241209", b: R.bark[1], c: R.bark[2], d: R.bark[3], e: R.bark[4] };
+const leafCols = ["#3f7a3a", "#67a84c", "#c8a83c", "#d0703a"];
+
+// ---- sprite builders (procedural so they scale with the viewport) ----------------------------
+
+function makePot(w) {
+  const row = (f) => Array.from({ length: w }, (_, i) => f(i)).join("");
+  const rows = [];
+  rows.push(row((i) => (i === 0 || i === w - 1 ? "a" : i < w * 0.45 ? "e" : "d")));
+  rows.push(row((i) => (i === 0 || i === w - 1 ? "a" : i < 3 || i > w - 4 ? "b" : "c")));
+  rows.push(row((i) => (i < 2 || i > w - 3 ? "a" : "b")));
+  const bh = Math.max(3, Math.round(w * 0.22));
+  for (let j = 0; j < bh; j++) {
+    const t = bh === 1 ? 1 : j / (bh - 1);
+    const inset = 2 + Math.round(t * w * 0.14);
+    rows.push(row((i) => {
+      if (i < inset || i >= w - inset) return ".";
+      if (i === inset || i === w - 1 - inset) return "a";
+      if (j === bh - 1) return "b";
+      if (i - inset < 2) return "d";
+      if (w - 1 - inset - i < 2) return "b";
+      return "c";
+    }));
+  }
+  const fw = Math.max(2, Math.round(w * 0.1));
+  const f1 = Math.round(w * 0.18), f2 = w - fw - f1;
+  rows.push(row((i) => ((i >= f1 && i < f1 + fw) || (i >= f2 && i < f2 + fw)) ? "a" : "."));
+  return rows;
+}
+
+function makeStand(w, slabH, legH) {
+  const row = (f) => Array.from({ length: w }, (_, i) => f(i)).join("");
+  const rows = [row((i) => (i === 0 || i === w - 1 ? "a" : i < w * 0.5 ? "e" : "d"))];
+  for (let j = 1; j < slabH; j++) rows.push(row((i) => (i === 0 || i === w - 1 ? "a" : "c")));
+  rows.push(row((i) => (i === 0 || i === w - 1 ? "a" : "b")));
+  const lw = Math.max(2, Math.round(w * 0.1));
+  const l1 = Math.round(w * 0.1), l2 = w - lw - l1;
+  for (let j = 0; j < legH; j++)
+    rows.push(row((i) => {
+      const inLeg = (i >= l1 && i < l1 + lw) || (i >= l2 && i < l2 + lw);
+      if (!inLeg) return ".";
+      if ((i === l1 || i === l1 + lw - 1) || (i === l2 || i === l2 + lw - 1)) return "a";
+      return "b";
+    }));
+  return rows;
+}
+
+// layered rounded pad: a cloud-like cluster of overlapping clumps with rounded top and bottom,
+// light cap on top, mid-tone body, dark underside
+function bonsaiPad(cx, cy, rx, r, ramp, seed) {
+  const rnd = PK.rng(seed);
+  const r0 = Math.max(2, r);
+  const clumps = [
+    { x: -Math.round(rx * 0.62), y: 1, r: Math.max(2, r0 - 1) },
+    { x: Math.round(rx * 0.62), y: 1, r: Math.max(2, r0 - 1) },
+    { x: -Math.round(rx * 0.3), y: 0, r: r0 },
+    { x: Math.round(rx * 0.3), y: 0, r: r0 },
+    { x: 0, y: -1, r: r0 + 1 },
+    { x: Math.round(rx * 0.15), y: -r0 + 1, r: Math.max(2, r0 - 1) },
+  ];
+  const has = new Set();
+  for (const c of clumps)
+    for (let y = -c.r; y <= c.r; y++)
+      for (let x = -c.r; x <= c.r; x++)
+        if (x * x + y * y <= c.r * c.r + c.r * 0.8) has.add(cx + c.x + x + "," + (cy + c.y + y));
+  const xs = [...has].map((s) => +s.split(",")[0]);
+  const ys = [...has].map((s) => +s.split(",")[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  for (let x = x0; x <= x1; x++) {
+    let top = null, bot = null;
+    for (let y = y0; y <= y1; y++)
+      if (has.has(x + "," + y)) { if (top === null) top = y; bot = y; }
+    if (top === null) continue;
+    for (let y = top; y <= bot; y++) {
+      let c;
+      if (y === top) c = rnd() < 0.25 ? ramp[4] : ramp[3];
+      else if (y >= bot - 1) c = ramp[0];
+      else if (y <= top + 1 || x < cx - rx * 0.3) c = ramp[2];
+      else c = rnd() < 0.12 ? ramp[2] : ramp[1];
+      PK.px(x, y, c);
+    }
+  }
+}
+
+// vertical bark dashes along a shaded limb
+function barkTicks(pts, n, seed) {
+  const rnd = PK.rng(seed);
+  for (let k = 0; k < n; k++) {
+    const i = 3 + Math.floor(rnd() * Math.max(1, pts.length - 6));
+    const p = pts[i];
+    if (!p || p.r < 2) continue;
+    const off = Math.round((rnd() * 2 - 1) * (p.r - 1));
+    const len = 2 + Math.floor(rnd() * 3);
+    for (let j = 0; j < len; j++) PK.px(p.x + off, p.y - j, rnd() < 0.75 ? R.bark[0] : R.bark[3]);
+  }
+}
+
+// ---- layout state (declared before PK.fit, which calls back immediately) ----------------------
+
+let bg, W, H, S, cx, groundY, horizonY, sandY, sunX, sunY, treeH, baseY, tufts;
+
+const streaksFar = PK.drift({ n: 9, area: [0, 0, 1, 1], vx: [-30, -22], vy: [-0.3, 0.3], len: [3, 6], seed: 3 });
+const streaks = PK.drift({ n: 16, area: [0, 0, 1, 1], vx: [-48, -34], vy: [-0.5, 0.5], len: [4, 8], seed: 7 });
+const leaves  = PK.drift({ n: 26, area: [0, 0, 1, 1], vx: [-15, -8], vy: [-0.5, 1.5], len: [2, 3], seed: 29 });
+
+const sctx = document.getElementById("c").getContext("2d");
+function drawStreaks(ps, head, tail, alpha) {
+  sctx.save();
+  sctx.globalAlpha = alpha;
+  for (const p of ps) {
+    PK.rect(p.x - p.len, p.y, p.len, 1, tail);
+    PK.px(p.x, p.y, head);
+    if (p.k > 0.55) PK.px(p.x - 1, p.y + 1, tail);
+  }
+  sctx.restore();
+}
+
+const view = PK.fit(document.getElementById("c"), 140, (v) => {
+  W = v.W; H = v.H; S = Math.min(W, H);
+  cx = Math.round(W / 2);
+  groundY = Math.min(Math.round(H * 0.83), Math.max(Math.round(H * 0.56), Math.round(H * 0.53 + S * 0.26)));
+  horizonY = Math.min(Math.round(H * 0.42), groundY - Math.round(S * 0.22));
+  sandY = groundY - Math.round(S * 0.12);
+  sunX = Math.round(Math.max(W * 0.16, S * 0.10));
+  sunY = Math.round(H * 0.13);
+  treeH = Math.round(S * 0.46);
+
+  const potW = Math.max(18, Math.round(S * 0.27));
+  const potRows = makePot(potW);
+  const standW = Math.max(22, Math.round(S * 0.30));
+  const slabH = Math.max(2, Math.round(S * 0.03));
+  const legH = Math.max(2, Math.round(S * 0.035));
+  const potY = groundY - legH - slabH - potRows.length;
+  baseY = potY + 2;
+
+  tufts = [
+    { x: cx - Math.round(S * 0.40), h: Math.max(4, Math.round(S * 0.055)), ph: 0.4 },
+    { x: cx - Math.round(S * 0.31), h: Math.max(3, Math.round(S * 0.042)), ph: 2.1 },
+    { x: cx + Math.round(S * 0.30), h: Math.max(4, Math.round(S * 0.050)), ph: 3.6 },
+    { x: cx + Math.round(S * 0.41), h: Math.max(3, Math.round(S * 0.040)), ph: 5.0 },
+    { x: cx + Math.round(S * 0.13), h: Math.max(3, Math.round(S * 0.035)), ph: 1.3 },
+  ];
+
+  streaksFar.setArea([-12, Math.round(H * 0.06), W + 12, Math.max(Math.round(H * 0.3), groundY - Math.round(S * 0.55))]);
+  streaks.setArea([-14, Math.round(H * 0.06), W + 14, groundY - Math.round(S * 0.16)]);
+  leaves.setArea([-10, Math.round(H * 0.10), W + 10, groundY + 4]);
+
+  const rnd = PK.rng(42);
+  bg = PK.layer(W, H, () => {
+    // sky + sun (far plane)
+    PK.gradient(0, 0, W, horizonY, PK.skies.day);
+    PK.glow(sunX, sunY, Math.round(S * 0.11), "#ffd56a", 0.5, 4);
+    PK.disc(sunX, sunY, Math.round(S * 0.05), R.warmLight[3]);
+    PK.disc(sunX - 1, sunY - 1, Math.max(1, Math.round(S * 0.03)), R.warmLight[4]);
+
+    // far hills, paler and flatter than anything in front
+    PK.ellipse(Math.round(W * 0.22), horizonY + 5, Math.round(W * 0.32), Math.round(S * 0.11), "#8fb0c2");
+    PK.ellipse(Math.round(W * 0.74), horizonY + 7, Math.round(W * 0.38), Math.round(S * 0.14), "#a3c0cf");
+
+    // muted field, then the raised sand terrace with a clear lit edge
+    PK.gradient(0, horizonY, W, sandY - 2, ["#a9c79a", "#87b072", "#6b9a5c"]);
+    PK.gradient(0, sandY, W, H, ["#d8b476", "#d6ba82", "#c79a5c"]);
+    PK.rect(0, sandY - 2, W, 1, "#e8c88c");
+    PK.rect(0, sandY - 1, W, 1, "#7a5636");
+    for (let x = 0; x < W; x++) {
+      if (PK.bayer(x, sandY + 1) < 0.3) PK.px(x, sandY, "#b8905a");
+      if (PK.bayer(x, sandY + 2) < 0.15) PK.px(x, sandY + 1, "#b8905a");
+    }
+    const speck = Math.max(10, Math.round(W * (H - sandY) * 0.008));
+    for (let i = 0; i < speck; i++) {
+      const x = Math.floor(rnd() * W), y = sandY + 2 + Math.floor(rnd() * (H - sandY - 2));
+      PK.px(x, y, rnd() < 0.5 ? "#c79a5c" : "#e8c88c");
+    }
+
+    // stones flanking the subject, sunk into the terrace
+    PK.rock(cx - Math.round(S * 0.34), groundY + 1, Math.max(8, Math.round(S * 0.14)), Math.max(5, Math.round(S * 0.075)), R.stone, { profile: "mound", seed: 5 });
+    PK.rock(cx + Math.round(S * 0.38), groundY + 1, Math.max(6, Math.round(S * 0.09)), Math.max(4, Math.round(S * 0.05)), R.stone, { profile: "mound", seed: 12 });
+    for (let x = cx - Math.round(S * 0.42); x <= cx - Math.round(S * 0.26); x++)
+      if (PK.bayer(x, groundY + 2) < 0.4) PK.px(x, groundY + 2, "#8a6442");
+    for (let x = cx + Math.round(S * 0.33); x <= cx + Math.round(S * 0.44); x++)
+      if (PK.bayer(x, groundY + 2) < 0.4) PK.px(x, groundY + 2, "#8a6442");
+
+    // wooden stand, pot and soil: a single stack resting on the terrace
+    PK.sprite(makeStand(standW, slabH, legH), woodPal, cx - Math.round(standW / 2), groundY - legH - slabH);
+    PK.sprite(makePot(potW), potPal, cx - Math.round(potW / 2), potY);
+    PK.ellipse(cx, potY + 1, Math.max(3, Math.round(potW * 0.26)), Math.max(2, Math.round(potW * 0.06)), "#24140b");
+    for (let i = 0; i < potW * 0.35; i++) {
+      const x = cx + Math.round((rnd() * 2 - 1) * potW * 0.22);
+      PK.px(x, potY + (rnd() < 0.6 ? 0 : 1), rnd() < 0.6 ? "#3f7a3a" : "#67a84c");
+    }
+
+    // dense contact shadow hugging the stand base, fading out
+    for (let x = cx - Math.round(standW * 0.7); x <= cx + Math.round(standW * 0.7); x++) {
+      if (PK.bayer(x, groundY) < 0.9) PK.px(x, groundY, "#6e4a2a");
+      if (PK.bayer(x + 7, groundY + 1) < 0.55) PK.px(x, groundY + 1, "#8a6442");
+      if (PK.bayer(x + 3, groundY + 2) < 0.22) PK.px(x, groundY + 2, "#8a6442");
+    }
+
+    // a few fallen leaves on the terrace
+    for (let i = 0; i < 14; i++) {
+      const x = Math.floor(rnd() * W), y = sandY + 4 + Math.floor(rnd() * (H - sandY - 5));
+      if (Math.abs(x - cx) < S * 0.16 && y < groundY + 3) continue;
+      PK.px(x, y, leafCols[Math.floor(rnd() * leafCols.length)]);
+    }
+  });
+});
+
+// ---- the bonsai: deliberate S-curve trunk, root flare, layered flat pads ----------------------
+
+function drawBonsai(t) {
+  const x = cx, h = treeH;
+  const at = (f) => Math.round(f * h);
+  const sw = (f, i) => Math.round((3 * Math.sin(t * 1.6 + i * 0.7) + Math.sin(t * 3.2 + i)) * f);
+
+  // root flare spreading onto the soil
+  for (const dir of [-1, -0.35, 0.35, 1])
+    PK.limb(x, baseY - 1, x + dir * at(0.05), baseY + 1, x + dir * at(0.09), baseY + 2,
+            Math.max(2, Math.round(at(0.11) * 0.5)), 2, R.bark, 51 + Math.round(dir * 7));
+
+  // lower trunk leans left, kicks right at the midpoint: the S
+  const pL = PK.limb(x, baseY, x - at(0.11), baseY - at(0.22), x + at(0.20), baseY - at(0.47),
+                     Math.max(5, at(0.11)), Math.max(3, Math.round(at(0.11) * 0.62)), R.bark, 17);
+  // upper trunk continues to the apex, swaying with the breeze
+  const pU = PK.limb(x + at(0.20), baseY - at(0.47), x + at(0.33), baseY - at(0.72),
+                     x + at(0.22) + sw(1, 4), baseY - at(0.90),
+                     Math.max(3, Math.round(at(0.11) * 0.62)), 2, R.bark, 18);
+  barkTicks(pL, 22, 77);
+  barkTicks(pU, 14, 78);
+  for (const pts of [pL, pU]) for (const p of pts) if (p.r >= 2) PK.px(p.x + Math.round(p.r * 0.75), p.y, R.bark[0]);
+  PK.disc(x - 1, baseY - at(0.3), 1, R.bark[0]);
+  PK.px(x - 1, baseY - at(0.3) - 1, R.bark[3]);
+  const apex = pU[pU.length - 1];
+  const b1 = pL[Math.round(pL.length * 0.55)];
+  const b2 = pU[Math.round(pU.length * 0.35)];
+  const b3 = pU[Math.round(pU.length * 0.72)];
+
+  const tips = [];
+  for (const br of [
+    { p: b1, side: -1, len: 0.28, drop: 0.01, f: 0.45, w: 0.30 },
+    { p: b2, side:  1, len: 0.24, drop: 0.01, f: 0.65, w: 0.26 },
+    { p: b3, side: -1, len: 0.17, drop: -0.01, f: 0.82, w: 0.22 },
+  ]) {
+    const i = tips.length;
+    const tipX = br.p.x + br.side * at(br.len) + sw(br.f, i);
+    const tipY = br.p.y + at(br.drop);
+    PK.limb(br.p.x, br.p.y, br.p.x + br.side * at(br.len * 0.6), br.p.y + at(0.02), tipX, tipY,
+            Math.max(2, Math.round(at(0.11) * br.w)), 1, R.bark, 31 + i);
+    tips.push({ x: tipX, y: tipY });
+  }
+
+  // layered rounded pads sitting on the branch tips, lower layers first
+  const P = R.foliage;
+  const padR = Math.max(3, at(0.07));
+  const defs = [
+    { cx: tips[0].x - at(0.02), cy: tips[0].y - Math.round(padR * 0.8), rx: at(0.18), r: padR, seed: 101 },
+    { cx: x + at(0.15) + sw(0.35, 1), cy: baseY - at(0.30), rx: at(0.11), r: Math.max(2, at(0.05)), seed: 105 },
+    { cx: tips[1].x + at(0.02), cy: tips[1].y - Math.round(padR * 0.8), rx: at(0.155), r: Math.max(3, at(0.07)), seed: 102 },
+    { cx: tips[2].x - at(0.01), cy: tips[2].y - Math.round(padR * 0.8), rx: at(0.125), r: Math.max(3, at(0.065)), seed: 103 },
+    { cx: apex.x + at(0.02), cy: apex.y - Math.round(padR * 0.9), rx: at(0.14), r: Math.max(3, at(0.07)), seed: 104 },
+  ];
+  for (const d of defs) {
+    PK.line(d.cx, d.cy + d.r + 1, d.cx, d.cy - 1, R.bark[1]);
+    bonsaiPad(d.cx, d.cy, d.rx, d.r, P, d.seed);
+  }
+}
+
+// ---- frame ------------------------------------------------------------------------------------
+
+PK.loop((t, dt) => {
+  PK.blit(bg);
+
+  // far wind layer, behind the subject
+  streaksFar.step(dt);
+  drawStreaks(streaksFar.particles, "#e6f0fa", "#c8dcec", 0.55);
+
+  // swaying grass tufts
+  for (const tf of tufts)
+    for (let b = 0; b < 4; b++) {
+      const bx = tf.x + b - 1;
+      const bh = Math.round(tf.h * (0.7 + (b % 2) * 0.3));
+      const tipx = bx + Math.round(Math.sin(t * 1.8 + tf.ph + b) * 1.6);
+      PK.line(bx, groundY - 1, tipx, groundY - 1 - bh, b % 2 ? R.foliage[1] : R.foliage[2]);
+      PK.px(tipx, groundY - 1 - bh, R.foliage[3]);
+    }
+
+  drawBonsai(t);
+
+  streaks.step(dt);
+  drawStreaks(streaks.particles, "#ffffff", "#dceefc", 0.85);
+
+  leaves.step(dt);
+  for (const p of leaves.particles) {
+    const yy = p.y + Math.sin(t * 2.2 + p.k * 6.28) * 1.6;
+    PK.px(p.x, yy, leafCols[Math.min(3, Math.floor(p.k * 4))]);
+    if (p.len > 2) PK.px(p.x + 1, yy + 1, "#2c5230");
+  }
+});
+</script>
+</body>
+</html>

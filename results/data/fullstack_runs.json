@@ -178,9 +178,9 @@
   "suite": "coding_agents_oc",
   "case": "notes-fullstack",
   "arm": "Opus 5.5 (Claude Code subagent)",
-  "score": null,
+  "score": 1.0,
   "seconds": 1294,
-  "note": "browser check not scored yet; the agent read files outside its workspace"
+  "note": "the agent read files outside its workspace"
  },
  {
   "suite": "coding_agents_oc",
@@ -240,5 +240,13 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
   "score": 1.0,
   "seconds": 806
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 360,
+  "note": "second run, after the background-job fix"
  }
 ]

@@ -8,7 +8,8 @@
   "minutes": 14.0,
   "score": 9.0,
   "outcome": "done",
-  "note": "S-curved trunk, layered shaded pads, glazed pot on a stand, dusk sky, wind"
+  "note": "S-curved trunk, layered shaded pads, glazed pot on a stand, dusk sky, wind",
+  "finished": "2026-10-09T15:37+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3-Coder-Next \u00b7 kit v1 \u00b7 #1",
@@ -19,7 +20,8 @@
   "minutes": 1.3,
   "score": 2.4,
   "outcome": "done",
-  "note": "dead twig with smooth green circles floating above"
+  "note": "dead twig with smooth green circles floating above",
+  "finished": "2026-10-09T15:25+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3-Coder-Next \u00b7 kit v1 \u00b7 #2",
@@ -30,7 +32,8 @@
   "minutes": 1.1,
   "score": 3.4,
   "outcome": "done",
-  "note": "stub trunk with green blobs in a pot"
+  "note": "stub trunk with green blobs in a pot",
+  "finished": "2026-10-09T15:24+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-27B \u00b7 kit v1 \u00b7 #1",
@@ -41,7 +44,8 @@
   "minutes": 14.3,
   "score": 0.0,
   "outcome": "no output",
-  "note": "announced a plan and stopped; no files"
+  "note": "announced a plan and stopped; no files",
+  "finished": null
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-27B \u00b7 kit v1 \u00b7 #2",
@@ -52,7 +56,8 @@
   "minutes": 45.0,
   "score": 0.0,
   "outcome": "timeout",
-  "note": "page throws a syntax error"
+  "note": "page throws a syntax error",
+  "finished": "2026-10-09T16:14+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-27B \u00b7 kit v2 \u00b7 #1",
@@ -63,7 +68,8 @@
   "minutes": 45.0,
   "score": 4.2,
   "outcome": "timeout",
-  "note": "pixel trunk in a pot, no foliage (JS error)"
+  "note": "pixel trunk in a pot, no foliage (JS error)",
+  "finished": "2026-10-09T16:59+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-27B \u00b7 kit v2 \u00b7 #2",
@@ -74,7 +80,8 @@
   "minutes": 45.0,
   "score": 5.8,
   "outcome": "timeout",
-  "note": "pixel tree with shaded pads, moon, leaves; weak pot"
+  "note": "pixel tree with shaded pads, moon, leaves; weak pot",
+  "finished": "2026-10-09T16:59+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.6-35B-A3B \u00b7 kit v2 \u00b7 #1",
@@ -85,7 +92,8 @@
   "minutes": 3.8,
   "score": 3.0,
   "outcome": "done",
-  "note": "canvas tiny in a corner, pot beside the tree"
+  "note": "canvas tiny in a corner, pot beside the tree",
+  "finished": "2026-10-09T17:15+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.6-35B-A3B \u00b7 kit v2 \u00b7 #2",
@@ -96,7 +104,8 @@
   "minutes": 4.3,
   "score": 0.0,
   "outcome": "done",
-  "note": "blank page, JS error"
+  "note": "blank page, JS error",
+  "finished": "2026-10-09T17:15+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.6-35B-A3B \u00b7 kit v3 \u00b7 #1",
@@ -107,7 +116,8 @@
   "minutes": 13.4,
   "score": 6.5,
   "outcome": "done",
-  "note": "curved trunk, terracotta pot, textured canopy, wind"
+  "note": "curved trunk, terracotta pot, textured canopy, wind",
+  "finished": "2026-10-09T17:57+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.6-35B-A3B \u00b7 kit v3 \u00b7 #2",
@@ -118,7 +128,8 @@
   "minutes": 7.6,
   "score": 5.5,
   "outcome": "done",
-  "note": "readable tree and pot, round blobby pads"
+  "note": "readable tree and pot, round blobby pads",
+  "finished": "2026-10-09T17:52+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.6-35B-A3B \u00b7 kit v3 best of 3 \u00b7 best",
@@ -129,7 +140,8 @@
   "minutes": 17.8,
   "score": 6.5,
   "outcome": "done",
-  "note": "picked best of three (6.5 / 3.5 / 5)"
+  "note": "picked best of three (6.5 / 3.5 / 5)",
+  "finished": "2026-10-09T18:16+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Opus 5.5 \u00b7 Claude Code \u00b7 ref",
@@ -140,7 +152,8 @@
   "minutes": 24.5,
   "score": 9.0,
   "outcome": "done",
-  "note": "striped tower, keeper's house, cliff, moon, rain, sweeping beam"
+  "note": "striped tower, keeper's house, cliff, moon, rain, sweeping beam",
+  "finished": "2026-10-09T16:17+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-27B \u00b7 kit v2 \u00b7 #1",
@@ -151,7 +164,8 @@
   "minutes": 45.0,
   "score": 0.0,
   "outcome": "timeout",
-  "note": "no page written"
+  "note": "no page written",
+  "finished": null
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.6-35B-A3B \u00b7 kit v2 \u00b7 #1",
@@ -162,7 +176,8 @@
   "minutes": 2.3,
   "score": 6.5,
   "outcome": "done",
-  "note": "tower, lantern, house, moon, rain, beam; off-center"
+  "note": "tower, lantern, house, moon, rain, beam; off-center",
+  "finished": "2026-10-09T17:13+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.6-35B-A3B \u00b7 kit v3 \u00b7 #1",
@@ -173,7 +188,8 @@
   "minutes": 18.7,
   "score": 7.0,
   "outcome": "done",
-  "note": "tower, lit lantern, shore, sea bands, moon, rain; no cliff"
+  "note": "tower, lit lantern, shore, sea bands, moon, rain; no cliff",
+  "finished": "2026-10-09T18:03+02:00"
  },
  {
   "run": "Dashboard \u00b7 Opus 5.5 \u00b7 Claude Code \u00b7 ref",
@@ -184,7 +200,8 @@
   "minutes": 11.6,
   "score": 9.5,
   "outcome": "done",
-  "note": "KPI cards with sparklines, drill-in bars, donut, budgets, dark mode"
+  "note": "KPI cards with sparklines, drill-in bars, donut, budgets, dark mode",
+  "finished": "2026-10-09T16:04+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.6-35B-A3B \u00b7 kit v2 \u00b7 #1",
@@ -195,7 +212,8 @@
   "minutes": 3.7,
   "score": 7.0,
   "outcome": "done",
-  "note": "KPI cards, donut, bars, budget progress"
+  "note": "KPI cards, donut, bars, budget progress",
+  "finished": "2026-10-09T17:15+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.6-35B-A3B \u00b7 kit v3 \u00b7 #1",
@@ -206,7 +224,8 @@
   "minutes": 17.9,
   "score": 7.5,
   "outcome": "done",
-  "note": "KPI cards, donut, bars, transactions"
+  "note": "KPI cards, donut, bars, transactions",
+  "finished": "2026-10-09T18:02+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v3 \u00b7 #1",
@@ -217,7 +236,8 @@
   "minutes": 10.9,
   "score": 7.5,
   "outcome": "done",
-  "note": "curved barked trunk, layered shaded pads, terracotta pot, grass, mountains, clouds, drifting leaves; canvas boxed small, pads uniform"
+  "note": "curved barked trunk, layered shaded pads, terracotta pot, grass, mountains, clouds, drifting leaves; canvas boxed small, pads uniform",
+  "finished": "2026-10-09T20:27+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v3 \u00b7 #1",
@@ -228,7 +248,8 @@
   "minutes": 45.0,
   "score": 7.0,
   "outcome": "timeout",
-  "note": "striped tower, glowing lantern, sweeping beam, keeper's house with smoke, moon reflection, rain; squat tower, no cliff; still iterating at the 45 min cap (234 steps)"
+  "note": "striped tower, glowing lantern, sweeping beam, keeper's house with smoke, moon reflection, rain; squat tower, no cliff; still iterating at the 45 min cap (234 steps)",
+  "finished": "2026-10-09T21:00+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v3 \u00b7 #2",
@@ -239,7 +260,8 @@
   "minutes": 21.7,
   "score": 7.5,
   "outcome": "done",
-  "note": "clustered layered shaded pads, trunk, blue-gray pot, mountains, grass, drifting leaves; canvas boxed small again"
+  "note": "clustered layered shaded pads, trunk, blue-gray pot, mountains, grass, drifting leaves; canvas boxed small again",
+  "finished": "2026-10-09T21:23+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v3 \u00b7 #1",
@@ -250,7 +272,8 @@
   "minutes": 37.3,
   "score": 8.5,
   "outcome": "done",
-  "note": "KPI cards with deltas, donut, income vs spending with the month highlighted, transactions, budgets turning red; over the 23 min budget"
+  "note": "KPI cards with deltas, donut, income vs spending with the month highlighted, transactions, budgets turning red; over the 23 min budget",
+  "finished": "2026-10-09T21:39+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v4 \u00b7 #1",
@@ -261,7 +284,8 @@
   "minutes": 15.8,
   "score": 7.0,
   "outcome": "done",
-  "note": "big C-curved barked trunk, four shaded pads, wind streaks, sun, hills; pot sits on the lawn on cart-like feet, still framed"
+  "note": "big C-curved barked trunk, four shaded pads, wind streaks, sun, hills; pot sits on the lawn on cart-like feet, still framed",
+  "finished": "2026-10-09T21:56+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v4 \u00b7 #1",
@@ -272,7 +296,8 @@
   "minutes": 27.7,
   "score": 7.0,
   "outcome": "done",
-  "note": "striped tower, lit lantern, keeper's house, jagged cliff, sweeping beam, moon, rain, edge to edge; the cliff is a flat dark slab"
+  "note": "striped tower, lit lantern, keeper's house, jagged cliff, sweeping beam, moon, rain, edge to edge; the cliff is a flat dark slab",
+  "finished": "2026-10-09T22:08+02:00"
  },
  {
   "run": "Windmill \u00b7 Opus 5.5 \u00b7 Claude Code \u00b7 ref",
@@ -283,7 +308,8 @@
   "minutes": 17.7,
   "score": 9.0,
   "outcome": "done",
-  "note": "tapered brick tower, thatched cap, gallery, lattice sails, tulip rows in perspective, canal reflecting the sky, sun, birds, a distant mill; framed"
+  "note": "tapered brick tower, thatched cap, gallery, lattice sails, tulip rows in perspective, canal reflecting the sky, sun, birds, a distant mill; framed",
+  "finished": "2026-10-09T22:40+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v4 + ponytail \u00b7 #1",
@@ -294,7 +320,8 @@
   "minutes": 30.1,
   "score": 6.0,
   "outcome": "done",
-  "note": "round pads stacked on a thin kinked trunk, flat slab pot, banded sky, framed; over the 28 min budget"
+  "note": "round pads stacked on a thin kinked trunk, flat slab pot, banded sky, framed; over the 28 min budget",
+  "finished": "2026-10-09T22:40+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v4 + ponytail \u00b7 #1",
@@ -305,7 +332,8 @@
   "minutes": 27.3,
   "score": 6.5,
   "outcome": "done",
-  "note": "striped tower, lantern with a sweeping beam, moon behind clouds, slanted rain, splash on the rocks, edge to edge; small tower on a flat cliff band"
+  "note": "striped tower, lantern with a sweeping beam, moon behind clouds, slanted rain, splash on the rocks, edge to edge; small tower on a flat cliff band",
+  "finished": "2026-10-09T22:37+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v4 \u00b7 #1",
@@ -316,7 +344,8 @@
   "minutes": 25.5,
   "score": 5.0,
   "outcome": "done",
-  "note": "brick tower with window, door and turning sails, a canal; the tulips are blocky stacked bars on a bare diagonal path, an empty purple corner"
+  "note": "brick tower with window, door and turning sails, a canal; the tulips are blocky stacked bars on a bare diagonal path, an empty purple corner",
+  "finished": "2026-10-09T23:06+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v4 \u00b7 #1",
@@ -327,7 +356,8 @@
   "minutes": 45.0,
   "score": 7.0,
   "outcome": "timeout",
-  "note": "KPI cards with sparklines, oversized donut, income vs spending bars; legend chips run together, half-empty panel; spent the whole 45 min on its own Playwright check script"
+  "note": "KPI cards with sparklines, oversized donut, income vs spending bars; legend chips run together, half-empty panel; spent the whole 45 min on its own Playwright check script",
+  "finished": "2026-10-09T23:25+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5 \u00b7 #1",
@@ -338,7 +368,8 @@
   "minutes": 11.9,
   "score": 7.5,
   "outcome": "done",
-  "note": "twisting trunk with exposed roots, three shaded pads, footed pot, stones, wind streaks, edge to edge; empty band under the grass, the sun is a dotted grid"
+  "note": "twisting trunk with exposed roots, three shaded pads, footed pot, stones, wind streaks, edge to edge; empty band under the grass, the sun is a dotted grid",
+  "finished": "2026-10-09T23:38+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5 \u00b7 #1",
@@ -349,7 +380,8 @@
   "minutes": 25.9,
   "score": 7.5,
   "outcome": "done",
-  "note": "jagged rock island with foam all round, keeper's house, striped tower, dithered beam, moon halo, rain, rolling sea; tower small, no clouds over the moon"
+  "note": "jagged rock island with foam all round, keeper's house, striped tower, dithered beam, moon halo, rain, rolling sea; tower small, no clouds over the moon",
+  "finished": "2026-10-09T23:52+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5 \u00b7 #1",
@@ -360,7 +392,8 @@
   "minutes": 30.9,
   "score": 6.5,
   "outcome": "done",
-  "note": "tapered brick tower with gallery, window, door and turning sails, dithered sunset, clouds, a path; tulips scattered rather than in rows, plain wooden sails, empty right half"
+  "note": "tapered brick tower with gallery, window, door and turning sails, dithered sunset, clouds, a path; tulips scattered rather than in rows, plain wooden sails, empty right half",
+  "finished": "2026-10-10T00:24+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5.1 \u00b7 #1",
@@ -371,7 +404,8 @@
   "minutes": 26.7,
   "score": 8.0,
   "outcome": "done",
-  "note": "KPI cards with deltas, donut with a per-category bar legend, income vs spending with the month highlighted, transactions, budgets; 4 min over the 23 min budget"
+  "note": "KPI cards with deltas, donut with a per-category bar legend, income vs spending with the month highlighted, transactions, budgets; 4 min over the 23 min budget",
+  "finished": "2026-10-10T00:53+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5.1 \u00b7 #2",
@@ -382,7 +416,8 @@
   "minutes": 21.7,
   "score": 7.5,
   "outcome": "done",
-  "note": "KPI cards with icons and deltas, donut, highlighted month bars, transactions, budgets turning red at the limit; the donut label overlaps the ring"
+  "note": "KPI cards with icons and deltas, donut, highlighted month bars, transactions, budgets turning red at the limit; the donut label overlaps the ring",
+  "finished": "2026-10-10T00:48+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5 + thinking low \u00b7 #1",
@@ -393,7 +428,8 @@
   "minutes": 17.8,
   "score": 8.0,
   "outcome": "done",
-  "note": "tapered red tower with green cap, door and real lattice sails, tulip rows in perspective, canal with sun glint, distant mill, birds, sunset, edge to edge; a stray patch in the canal"
+  "note": "tapered red tower with green cap, door and real lattice sails, tulip rows in perspective, canal with sun glint, distant mill, birds, sunset, edge to edge; a stray patch in the canal",
+  "finished": "2026-10-10T01:13+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5 + thinking low \u00b7 #1",
@@ -404,7 +440,8 @@
   "minutes": 23.0,
   "score": 7.0,
   "outcome": "done",
-  "note": "thick trunk with root flare, four shaded pads, stone slab, mountains, wind streaks; the pot reads as planks, stray orange stubs, a third of the screen is empty grass"
+  "note": "thick trunk with root flare, four shaded pads, stone slab, mountains, wind streaks; the pot reads as planks, stray orange stubs, a third of the screen is empty grass",
+  "finished": "2026-10-10T01:18+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5.1 + thinking low \u00b7 #1",
@@ -415,7 +452,8 @@
   "minutes": 20.7,
   "score": 7.5,
   "outcome": "done",
-  "note": "striped tower with railing and lantern room, keeper's house, rock island with foam, moon behind clouds, rain, sweeping beam; the beam starts mid-tower, stray dot grid on the rock"
+  "note": "striped tower with railing and lantern room, keeper's house, rock island with foam, moon behind clouds, rain, sweeping beam; the beam starts mid-tower, stray dot grid on the rock",
+  "finished": "2026-10-10T01:42+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v5.1 + thinking low \u00b7 #1",
@@ -426,7 +464,8 @@
   "minutes": 26.5,
   "score": 6.0,
   "outcome": "done",
-  "note": "KPI cards with sparklines, highlighted month bars; the category donut renders as an empty grey ring"
+  "note": "KPI cards with sparklines, highlighted month bars; the category donut renders as an empty grey ring",
+  "finished": "2026-10-10T01:48+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 \u00b7 #1",
@@ -437,7 +476,8 @@
   "minutes": 23.5,
   "score": 7.0,
   "outcome": "done",
-  "note": "leaning barked trunk with side branches, four shaded pads, footed pot on a wooden shelf, dithered sky; pads have flat cut-off tops, heavy grey clouds"
+  "note": "leaning barked trunk with side branches, four shaded pads, footed pot on a wooden shelf, dithered sky; pads have flat cut-off tops, heavy grey clouds",
+  "finished": "2026-10-10T02:30+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 \u00b7 #1",
@@ -448,7 +488,8 @@
   "minutes": 24.9,
   "score": 7.0,
   "outcome": "done",
-  "note": "brick tower with door and lit window, lattice sails (one skewed), sunset with sun glow, canal, path through dense tulip rows, birds; blocky tulips"
+  "note": "brick tower with door and lit window, lattice sails (one skewed), sunset with sun glow, canal, path through dense tulip rows, birds; blocky tulips",
+  "finished": "2026-10-10T02:32+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 \u00b7 #1",
@@ -459,7 +500,8 @@
   "minutes": 27.3,
   "score": 3.5,
   "outcome": "done",
-  "note": "a tiny tower on the horizon under a beam, a flat distant island, a huge empty sea with one foam line; no cliff or keeper's house. The agent first stopped at minute 27, after the supervisor's budget, so no fix round ran"
+  "note": "a tiny tower on the horizon under a beam, a flat distant island, a huge empty sea with one foam line; no cliff or keeper's house. The agent first stopped at minute 27, after the supervisor's budget, so no fix round ran",
+  "finished": "2026-10-10T03:00+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 \u00b7 #1",
@@ -470,7 +512,8 @@
   "minutes": 16.3,
   "score": 7.5,
   "outcome": "done",
-  "note": "KPI cards with icons, category bars, income vs spending, transactions, budgets nearing the limit; inside budget. Spending drop shown in red, raw 2026-05 month labels"
+  "note": "KPI cards with icons, category bars, income vs spending, transactions, budgets nearing the limit; inside budget. Spending drop shown in red, raw 2026-05 month labels",
+  "finished": "2026-10-10T02:49+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 + thinking low \u00b7 #1",
@@ -481,7 +524,8 @@
   "minutes": 13.7,
   "score": 7.5,
   "outcome": "done",
-  "note": "twisting tapered trunk, four well-shaped shaded pads, terracotta pot, stones and grass, wind streaks; the sun is a dotted grid, a wide bare ground band"
+  "note": "twisting tapered trunk, four well-shaped shaded pads, terracotta pot, stones and grass, wind streaks; the sun is a dotted grid, a wide bare ground band",
+  "finished": "2026-10-10T03:15+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 + thinking low \u00b7 #1",
@@ -492,7 +536,8 @@
   "minutes": 23.2,
   "score": 8.0,
   "outcome": "done",
-  "note": "large tapered brick mill with gallery, door, window and lattice sails, sunset glow, distant mills, canal and tulip rows in perspective, birds; clouds drawn as clusters of orbs"
+  "note": "large tapered brick mill with gallery, door, window and lattice sails, sunset glow, distant mills, canal and tulip rows in perspective, birds; clouds drawn as clusters of orbs",
+  "finished": "2026-10-10T03:25+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 + thinking low \u00b7 #1",
@@ -503,7 +548,8 @@
   "minutes": 26.5,
   "score": 7.0,
   "outcome": "done",
-  "note": "striped tower with lit lantern room, keeper's house, rock island with a foam ring, foamed outcrops, moon behind clouds, rain; tower cut off at the top edge, blocky cliff slabs, weak dotted beam"
+  "note": "striped tower with lit lantern room, keeper's house, rock island with a foam ring, foamed outcrops, moon behind clouds, rain; tower cut off at the top edge, blocky cliff slabs, weak dotted beam",
+  "finished": "2026-10-10T03:53+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v6 + thinking low \u00b7 #1",
@@ -514,7 +560,8 @@
   "minutes": 25.5,
   "score": 8.0,
   "outcome": "done",
-  "note": "KPI cards with sparklines and correctly coloured deltas, category bars with shares, income vs spending, transactions with icons, budgets flagged over the limit; 2.5 min over budget"
+  "note": "KPI cards with sparklines and correctly coloured deltas, category bars with shares, income vs spending, transactions with icons, budgets flagged over the limit; 2.5 min over budget",
+  "finished": "2026-10-10T03:52+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low \u00b7 #1",
@@ -525,7 +572,8 @@
   "minutes": 13.6,
   "score": 7.5,
   "outcome": "done",
-  "note": "twisting trunk with root flare in a shallow terracotta pot, four clumped shaded pads, banded sunset, wind streaks and leaves; dotted-grid sun, bare ground band"
+  "note": "twisting trunk with root flare in a shallow terracotta pot, four clumped shaded pads, banded sunset, wind streaks and leaves; dotted-grid sun, bare ground band",
+  "finished": "2026-10-10T04:08+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low \u00b7 #1",
@@ -536,7 +584,8 @@
   "minutes": 16.9,
   "score": 7.0,
   "outcome": "done",
-  "note": "oversized plank sails cover most of the tower, door and lit windows, path through tulip rows, sunset sun, birds; tower barely visible, clouds drawn as orbs"
+  "note": "oversized plank sails cover most of the tower, door and lit windows, path through tulip rows, sunset sun, birds; tower barely visible, clouds drawn as orbs",
+  "finished": "2026-10-10T04:11+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low \u00b7 #1",
@@ -547,7 +596,8 @@
   "minutes": 27.3,
   "score": 7.5,
   "outcome": "done",
-  "note": "striped tower with glowing lantern room, keeper's house, jagged rock island with foam and outcrops, moon glowing behind clouds, rain, dithered sweeping beam; the beam cuts across the rock"
+  "note": "striped tower with glowing lantern room, keeper's house, jagged rock island with foam and outcrops, moon glowing behind clouds, rain, dithered sweeping beam; the beam cuts across the rock",
+  "finished": "2026-10-10T04:40+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low \u00b7 #1",
@@ -558,7 +608,8 @@
   "minutes": 26.1,
   "score": 7.5,
   "outcome": "done",
-  "note": "month pills, KPI cards with deltas, category bars with an axis, income vs spending, transactions, budgets near the limit; a transaction title collides with its date, 3 min over budget"
+  "note": "month pills, KPI cards with deltas, category bars with an axis, income vs spending, transactions, budgets near the limit; a transaction title collides with its date, 3 min over budget",
+  "finished": "2026-10-10T04:39+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking medium \u00b7 #1",
@@ -569,7 +620,8 @@
   "minutes": 17.3,
   "score": 6.5,
   "outcome": "done",
-  "note": "neat twisting trunk, shaded pads and pot, but the tree fills under a third of the screen above a wide sand band; dotted-grid sun"
+  "note": "neat twisting trunk, shaded pads and pot, but the tree fills under a third of the screen above a wide sand band; dotted-grid sun",
+  "finished": "2026-10-10T05:01+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking medium \u00b7 #1",
@@ -580,7 +632,8 @@
   "minutes": 26.3,
   "score": 6.0,
   "outcome": "done",
-  "note": "brick tower, tulip rows, canal with a sun reflection, distant mills; the sails render as a dark filled disc and the sky reads as night, not sunset"
+  "note": "brick tower, tulip rows, canal with a sun reflection, distant mills; the sails render as a dark filled disc and the sky reads as night, not sunset",
+  "finished": "2026-10-10T05:10+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking medium \u00b7 #1",
@@ -591,7 +644,8 @@
   "minutes": 15.0,
   "score": 8.0,
   "outcome": "done",
-  "note": "tall striped tower with a lit lantern room, keeper's house on a jagged foam-ringed island, outcrops, haloed moon, clouds, rain, dithered sweeping beam; the best local lighthouse so far, in 15 minutes"
+  "note": "tall striped tower with a lit lantern room, keeper's house on a jagged foam-ringed island, outcrops, haloed moon, clouds, rain, dithered sweeping beam; the best local lighthouse so far, in 15 minutes",
+  "finished": "2026-10-10T05:27+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking medium \u00b7 #1",
@@ -602,7 +656,8 @@
   "minutes": 25.1,
   "score": 8.0,
   "outcome": "done",
-  "note": "distinctive dark-green header, KPI cards with cent-exact deltas, category bars with an axis, highlighted month and a projected October, transactions, budgets; odd 'validated' stamp copy, 2 min over budget"
+  "note": "distinctive dark-green header, KPI cards with cent-exact deltas, category bars with an axis, highlighted month and a projected October, transactions, budgets; odd 'validated' stamp copy, 2 min over budget",
+  "finished": "2026-10-10T05:37+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low, best of 2 \u00b7 best",
@@ -613,7 +668,8 @@
   "minutes": 27.9,
   "score": 7.0,
   "outcome": "done",
-  "note": "picked: twisting trunk with clumped pads in a terracotta pot, sunset, distant hills, dark soil band. The other draw put the bonsai on a pond of lily pads; the critic tied them (7 vs 7) and pick chose this one, correctly"
+  "note": "picked: twisting trunk with clumped pads in a terracotta pot, sunset, distant hills, dark soil band. The other draw put the bonsai on a pond of lily pads; the critic tied them (7 vs 7) and pick chose this one, correctly",
+  "finished": "2026-10-10T06:05+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low, best of 2 \u00b7 best",
@@ -624,7 +680,8 @@
   "minutes": 28.1,
   "score": 7.0,
   "outcome": "done",
-  "note": "picked (critic 8 vs 7): red tower with ladder-like lattice sails, path through tulips, canal, sunset, distant mills, a wide empty field. The other draw, with tulip rows in perspective and a canal, looked better to the judge (7.5)"
+  "note": "picked (critic 8 vs 7): red tower with ladder-like lattice sails, path through tulips, canal, sunset, distant mills, a wide empty field. The other draw, with tulip rows in perspective and a canal, looked better to the judge (7.5)",
+  "finished": "2026-10-10T06:33+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low, best of 2 \u00b7 best",
@@ -635,7 +692,8 @@
   "minutes": 18.2,
   "score": 7.5,
   "outcome": "done",
-  "note": "picked (critic 8 vs 8, pick broke the tie, correctly): big striped tower on a jagged cliff, keeper's house, golden sweeping beam, moon behind a cloud, outcrops, rain, foam; the tower's base sinks into the rock"
+  "note": "picked (critic 8 vs 8, pick broke the tie, correctly): big striped tower on a jagged cliff, keeper's house, golden sweeping beam, moon behind a cloud, outcrops, rain, foam; the tower's base sinks into the rock",
+  "finished": "2026-10-10T06:52+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v7 + thinking low, best of 2 \u00b7 best",
@@ -646,7 +704,8 @@
   "minutes": 28.4,
   "score": 7.5,
   "outcome": "done",
-  "note": "picked (critic 7 vs 7, pick broke the tie): KPI cards, category bars with icons, highlighted month bars, transactions, budgets; both drafts were of similar quality; 5 min over budget. Rerun after the memory watchdog stopped vLLM during the first attempt"
+  "note": "picked (critic 7 vs 7, pick broke the tie): KPI cards, category bars with icons, highlighted month bars, transactions, budgets; both drafts were of similar quality; 5 min over budget. Rerun after the memory watchdog stopped vLLM during the first attempt",
+  "finished": "2026-10-10T07:35+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 Qwen Code 0.25 + kit, thinking low \u00b7 #1",
@@ -657,7 +716,8 @@
   "minutes": 23.6,
   "score": 6.5,
   "outcome": "done",
-  "note": "neat pads, pot with shadow, but a small tree under a vast empty sky"
+  "note": "neat pads, pot with shadow, but a small tree under a vast empty sky",
+  "finished": "2026-10-10T09:49+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 Pi 1.1 + kit, thinking low \u00b7 #1",
@@ -668,7 +728,8 @@
   "minutes": 26.7,
   "score": 7.0,
   "outcome": "done",
-  "note": "large tree with many shaded pads on a pot and stone slab, but set in a desert with cacti and raked sand"
+  "note": "large tree with many shaded pads on a pot and stone slab, but set in a desert with cacti and raked sand",
+  "finished": "2026-10-10T09:52+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 oh-my-pi 18.8 + kit, thinking low \u00b7 #1",
@@ -679,7 +740,8 @@
   "minutes": 29.0,
   "score": 6.0,
   "outcome": "done",
-  "note": "thin tree in a small pot on a lawn, small in the frame, dotted sun"
+  "note": "thin tree in a small pot on a lawn, small in the frame, dotted sun",
+  "finished": "2026-10-10T11:54+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 Qwen Code 0.25 + kit, thinking low \u00b7 #1",
@@ -690,7 +752,8 @@
   "minutes": 32.1,
   "score": 6.5,
   "outcome": "done",
-  "note": "striped tower with lantern, house, flat rock island, stylised wavy sea, moon; framed in a box, thin beam"
+  "note": "striped tower with lantern, house, flat rock island, stylised wavy sea, moon; framed in a box, thin beam",
+  "finished": "2026-10-10T10:52+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 Pi 1.1 + kit, thinking low \u00b7 #1",
@@ -701,7 +764,8 @@
   "minutes": 28.3,
   "score": 7.5,
   "outcome": "done",
-  "note": "slim striped tower with lantern room and long beam, house on a faceted cliff, moon behind clouds, rain, foam"
+  "note": "slim striped tower with lantern room and long beam, house on a faceted cliff, moon behind clouds, rain, foam",
+  "finished": "2026-10-10T10:48+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 oh-my-pi 18.8 + kit, thinking low \u00b7 #1",
@@ -712,7 +776,8 @@
   "minutes": 20.5,
   "score": 7.5,
   "outcome": "done",
-  "note": "big striped tower with glowing lantern, faceted cliff, foamed outcrops, large moon behind a cloud, rain; dark boxy house, faint beam"
+  "note": "big striped tower with glowing lantern, faceted cliff, foamed outcrops, large moon behind a cloud, rain; dark boxy house, faint beam",
+  "finished": "2026-10-10T11:45+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 Qwen Code 0.25 + kit, thinking low \u00b7 #1",
@@ -723,7 +788,8 @@
   "minutes": 27.4,
   "score": 8.0,
   "outcome": "done",
-  "note": "lattice sails, tulip rows in perspective, canal with reflections, sunset, distant mill and skyline, birds"
+  "note": "lattice sails, tulip rows in perspective, canal with reflections, sunset, distant mill and skyline, birds",
+  "finished": "2026-10-10T10:20+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 Pi 1.1 + kit, thinking low \u00b7 #1",
@@ -734,7 +800,8 @@
   "minutes": 15.2,
   "score": 7.0,
   "outcome": "done",
-  "note": "lattice sails, sunset with a reflected sun, distant mill, tulip rows; a stray second tower base in the foreground"
+  "note": "lattice sails, sunset with a reflected sun, distant mill, tulip rows; a stray second tower base in the foreground",
+  "finished": "2026-10-10T10:07+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 Qwen Code 0.25 + kit, thinking low \u00b7 #1",
@@ -745,7 +812,8 @@
   "minutes": 31.1,
   "score": 8.0,
   "outcome": "done",
-  "note": "KPI cards with sparklines and icons, donut with legend, highlighted month bars, transactions, budget; 8 min over budget"
+  "note": "KPI cards with sparklines and icons, donut with legend, highlighted month bars, transactions, budget; 8 min over budget",
+  "finished": "2026-10-10T11:23+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 Pi 1.1 + kit, thinking low \u00b7 #1",
@@ -756,7 +824,8 @@
   "minutes": 32.2,
   "score": 7.0,
   "outcome": "done",
-  "note": "spent/kept stacked bars, category bars, split KPI cards; an oversized clock pill in the header; 9 min over budget"
+  "note": "spent/kept stacked bars, category bars, split KPI cards; an oversized clock pill in the header; 9 min over budget",
+  "finished": "2026-10-10T11:25+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8, thinking low \u00b7 #1",
@@ -767,7 +836,8 @@
   "minutes": 25.1,
   "score": 7.5,
   "outcome": "done",
-  "note": "art direction shows: glazed blue pot on a wooden bench, sun disc behind the tree, raked sand, hills, birds; sparse thin pads, checker-dithered sky, dotted sun halo"
+  "note": "art direction shows: glazed blue pot on a wooden bench, sun disc behind the tree, raked sand, hills, birds; sparse thin pads, checker-dithered sky, dotted sun halo",
+  "finished": "2026-10-10T17:54+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8, thinking low \u00b7 #1",
@@ -778,7 +848,8 @@
   "minutes": 25.3,
   "score": 7.5,
   "outcome": "done",
-  "note": "big striped tower with glowing lantern and strong sweeping beam, keeper's house on a massive faceted cliff, foamed outcrops, rain; the cliff fills most of the frame, dotted moon halo"
+  "note": "big striped tower with glowing lantern and strong sweeping beam, keeper's house on a massive faceted cliff, foamed outcrops, rain; the cliff fills most of the frame, dotted moon halo",
+  "finished": "2026-10-10T17:54+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8, thinking low \u00b7 #2",
@@ -789,7 +860,8 @@
   "minutes": 24.9,
   "score": 7.5,
   "outcome": "done",
-  "note": "large tree filling the frame, five shaded pads, terracotta pot, grass tufts, sun behind the canopy, clouds; lumpy knotted trunk, dotted sun halo, checker-dithered sky"
+  "note": "large tree filling the frame, five shaded pads, terracotta pot, grass tufts, sun behind the canopy, clouds; lumpy knotted trunk, dotted sun halo, checker-dithered sky",
+  "finished": "2026-10-10T18:20+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8, thinking low \u00b7 #2",
@@ -800,7 +872,8 @@
   "minutes": 26.2,
   "score": 6.5,
   "outcome": "done",
-  "note": "tall striped tower with an ornate glowing lantern, keeper's house, cliff, moon, clouds, rain; a foam band is drawn straight across the middle of the cliff, dotted halos"
+  "note": "tall striped tower with an ornate glowing lantern, keeper's house, cliff, moon, clouds, rain; a foam band is drawn straight across the middle of the cliff, dotted halos",
+  "finished": "2026-10-10T18:22+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.1, thinking low \u00b7 #1",
@@ -811,7 +884,8 @@
   "minutes": 26.5,
   "score": 7.5,
   "outcome": "done",
-  "note": "soft banded sun with light rays over a warm sepia sky, twisting trunk, terracotta pot, stones; canopy broken into many small pads, flat striped ground, monochrome sky"
+  "note": "soft banded sun with light rays over a warm sepia sky, twisting trunk, terracotta pot, stones; canopy broken into many small pads, flat striped ground, monochrome sky",
+  "finished": "2026-10-10T18:50+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.1, thinking low \u00b7 #1",
@@ -822,7 +896,8 @@
   "minutes": 26.0,
   "score": 8.0,
   "outcome": "done",
-  "note": "big striped tower with a softly glowing lantern and beam, white keeper's house with a red roof, rock island ringed with surf, moon behind clouds with a clean halo, rain; lantern touches the top edge, a stray dotted block in the sea"
+  "note": "big striped tower with a softly glowing lantern and beam, white keeper's house with a red roof, rock island ringed with surf, moon behind clouds with a clean halo, rain; lantern touches the top edge, a stray dotted block in the sea",
+  "finished": "2026-10-10T18:49+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.1, thinking low \u00b7 #2",
@@ -833,7 +908,8 @@
   "minutes": 26.5,
   "score": 8.0,
   "outcome": "done",
-  "note": "glazed blue pot on a wooden bench on a rocky ledge, layered shaded pads, twisting trunk, sun glowing behind the canopy, banded dusk sky, mountain silhouettes, grass; chunky trunk base, heavy slab ground"
+  "note": "glazed blue pot on a wooden bench on a rocky ledge, layered shaded pads, twisting trunk, sun glowing behind the canopy, banded dusk sky, mountain silhouettes, grass; chunky trunk base, heavy slab ground",
+  "finished": "2026-10-10T19:17+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.1, thinking low \u00b7 #2",
@@ -844,7 +920,8 @@
   "minutes": 25.3,
   "score": 7.5,
   "outcome": "done",
-  "note": "tall striped tower with lit windows, keeper's house, faceted rock with a continuous surf line, outcrops, haloed moon, clouds, beam, distant hills; the lantern room is cut off by the top edge"
+  "note": "tall striped tower with lit windows, keeper's house, faceted rock with a continuous surf line, outcrops, haloed moon, clouds, beam, distant hills; the lantern room is cut off by the top edge",
+  "finished": "2026-10-10T19:16+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.2, thinking low \u00b7 #1",
@@ -855,7 +932,8 @@
   "minutes": 26.7,
   "score": 7.5,
   "outcome": "done",
-  "note": "well-proportioned windswept tree with a canopy of flat pads, soft banded sun, sky bands; the glazed pot is a broken half-hidden shape on a stone slab, striped ground"
+  "note": "well-proportioned windswept tree with a canopy of flat pads, soft banded sun, sky bands; the glazed pot is a broken half-hidden shape on a stone slab, striped ground",
+  "finished": "2026-10-10T19:46+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.2, thinking low \u00b7 #1",
@@ -866,7 +944,8 @@
   "minutes": 26.3,
   "score": 7.5,
   "outcome": "done",
-  "note": "whole striped tower with a glowing lantern, red-roofed keeper's house, rock island with surf, splashes on outcrops, haloed moon, distant hills; a crude dotted hand-drawn beam, stray white foam lines on open water"
+  "note": "whole striped tower with a glowing lantern, red-roofed keeper's house, rock island with surf, splashes on outcrops, haloed moon, distant hills; a crude dotted hand-drawn beam, stray white foam lines on open water",
+  "finished": "2026-10-10T19:45+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.2, thinking low \u00b7 #2",
@@ -877,7 +956,8 @@
   "minutes": 25.5,
   "score": 6.5,
   "outcome": "done",
-  "note": "good canopy of flat pads on a gnarled trunk, but the pot is almost hidden behind the root flare; navy night sky with a flat yellow sun disc and green wind streaks; desert ground"
+  "note": "good canopy of flat pads on a gnarled trunk, but the pot is almost hidden behind the root flare; navy night sky with a flat yellow sun disc and green wind streaks; desert ground",
+  "finished": "2026-10-10T20:12+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.2, thinking low \u00b7 #2",
@@ -888,7 +968,8 @@
   "minutes": 25.5,
   "score": 8.0,
   "outcome": "done",
-  "note": "whole striped tower with lantern room, railing and finial, red keeper's house, jagged island with continuous surf, foamed outcrops, haloed moon, clouds, rain; the moon is not behind the clouds, a double beam, the house hangs on the cliff side"
+  "note": "whole striped tower with lantern room, railing and finial, red keeper's house, jagged island with continuous surf, foamed outcrops, haloed moon, clouds, rain; the moon is not behind the clouds, a double beam, the house hangs on the cliff side",
+  "finished": "2026-10-10T20:12+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.2, thinking low \u00b7 #1",
@@ -899,7 +980,8 @@
   "minutes": 25.7,
   "score": 7.0,
   "outcome": "done",
-  "note": "huge wireframe lattice sails over a small half-hidden tower, tulip rows and a sparkling canal in perspective, sunset, birds; the distant mill reads as a robot figure"
+  "note": "huge wireframe lattice sails over a small half-hidden tower, tulip rows and a sparkling canal in perspective, sunset, birds; the distant mill reads as a robot figure",
+  "finished": "2026-10-10T20:39+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.2, thinking low \u00b7 #1",
@@ -910,7 +992,8 @@
   "minutes": 25.6,
   "score": 8.0,
   "outcome": "done",
-  "note": "KPI cards with icons and coloured deltas, category bars, highlighted month bars, transactions, budget; empty space under the bar chart, 2.6 min over budget"
+  "note": "KPI cards with icons and coloured deltas, category bars, highlighted month bars, transactions, budget; empty space under the bar chart, 2.6 min over budget",
+  "finished": "2026-10-10T20:39+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.3, thinking low \u00b7 #1",
@@ -921,7 +1004,8 @@
   "minutes": 23.0,
   "score": 6.5,
   "outcome": "done",
-  "note": "glazed pot, soft sun, desert; a thin hand-built trunk with four small tufts instead of a canopy (the agent did not use PK.tree); plateau stop ended it at 23 min"
+  "note": "glazed pot, soft sun, desert; a thin hand-built trunk with four small tufts instead of a canopy (the agent did not use PK.tree); plateau stop ended it at 23 min",
+  "finished": "2026-10-10T21:04+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.3, thinking low \u00b7 #1",
@@ -932,7 +1016,8 @@
   "minutes": 23.1,
   "score": 7.5,
   "outcome": "done",
-  "note": "whole striped tower with a soft glowing lantern and beam, red-roofed house, moon partly behind clouds, rain; a surf band drawn across the cliff face (a pixel-kit bug: the cliff runs below the waterline)"
+  "note": "whole striped tower with a soft glowing lantern and beam, red-roofed house, moon partly behind clouds, rain; a surf band drawn across the cliff face (a pixel-kit bug: the cliff runs below the waterline)",
+  "finished": "2026-10-10T21:04+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.3, thinking low \u00b7 #2",
@@ -943,7 +1028,8 @@
   "minutes": 29.0,
   "score": 7.5,
   "outcome": "done",
-  "note": "shallow terracotta pot, tall textured trunk with blossoming flat pads, puffy clouds, soft sun, layered ridges; sparse canopy for the trunk, spiky ridge tops, flat grey ground; 1 min over budget"
+  "note": "shallow terracotta pot, tall textured trunk with blossoming flat pads, puffy clouds, soft sun, layered ridges; sparse canopy for the trunk, spiky ridge tops, flat grey ground; 1 min over budget",
+  "finished": "2026-10-10T21:34+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.3, thinking low \u00b7 #2",
@@ -954,7 +1040,8 @@
   "minutes": 27.3,
   "score": 7.5,
   "outcome": "done",
-  "note": "striped tower with a big glowing lantern room, red keeper's house, low rocky island with a continuous surf line and big splashes, moon behind clouds, rain; the beam crosses down through the tower"
+  "note": "striped tower with a big glowing lantern room, red keeper's house, low rocky island with a continuous surf line and big splashes, moon behind clouds, rain; the beam crosses down through the tower",
+  "finished": "2026-10-10T21:33+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.4, thinking low \u00b7 #1",
@@ -965,7 +1052,8 @@
   "minutes": 25.1,
   "score": 7.5,
   "outcome": "done",
-  "note": "big S-curved windswept tree, soft sun glow, sunset bands, mountains, grassy field; only three bunched pads, a small half-hidden pot on a stone slab"
+  "note": "big S-curved windswept tree, soft sun glow, sunset bands, mountains, grassy field; only three bunched pads, a small half-hidden pot on a stone slab",
+  "finished": "2026-10-10T22:01+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.4, thinking low \u00b7 #1",
@@ -976,7 +1064,8 @@
   "minutes": 24.7,
   "score": 7.5,
   "outcome": "done",
-  "note": "striped tower with lantern and railing, moon partly behind clouds, connected surf along the island base, rain; over-spiky rock towers, a dim grey beam, a small house"
+  "note": "striped tower with lantern and railing, moon partly behind clouds, connected surf along the island base, rain; over-spiky rock towers, a dim grey beam, a small house",
+  "finished": "2026-10-10T22:01+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.5, phase-split thinking \u00b7 #1",
@@ -987,7 +1076,8 @@
   "minutes": 22.3,
   "score": 8.0,
   "outcome": "done",
-  "note": "glazed blue pot on a wooden bench, four lush shaded cloud pads on an S-curved trunk, sunset with a soft sun, rocks and grass; the trunk base swallows the pot rim, cracked dark ground tiles, no middle depth plane"
+  "note": "glazed blue pot on a wooden bench, four lush shaded cloud pads on an S-curved trunk, sunset with a soft sun, rocks and grass; the trunk base swallows the pot rim, cracked dark ground tiles, no middle depth plane",
+  "finished": "2026-10-10T22:25+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.5, phase-split thinking \u00b7 #1",
@@ -998,7 +1088,8 @@
   "minutes": 26.1,
   "score": 7.5,
   "outcome": "done",
-  "note": "tall striped tower with a glowing lantern and a strong horizontal beam, moon behind clouds, red-roofed house, rain; very thin tower on a small rock, a foam band across the rock face"
+  "note": "tall striped tower with a glowing lantern and a strong horizontal beam, moon behind clouds, red-roofed house, rain; very thin tower on a small rock, a foam band across the rock face",
+  "finished": "2026-10-10T22:29+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.5, phase-split thinking \u00b7 #2",
@@ -1009,7 +1100,8 @@
   "minutes": 22.9,
   "score": 7.5,
   "outcome": "done",
-  "note": "S-curved trunk with four blossom-dotted pads on a terracotta pot and bench, sun, clouds, dithered sky bands; the trunk outgrows the small pot, noisy grass dashes and floating leaf specks"
+  "note": "S-curved trunk with four blossom-dotted pads on a terracotta pot and bench, sun, clouds, dithered sky bands; the trunk outgrows the small pot, noisy grass dashes and floating leaf specks",
+  "finished": "2026-10-10T22:53+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.5, phase-split thinking \u00b7 #2",
@@ -1020,7 +1112,8 @@
   "minutes": 27.0,
   "score": 7.5,
   "outcome": "done",
-  "note": "striped tower with a lit lantern and a long beam, rain, moon, clouds, cottage, outlying rocks with surf; scribbled crack lines over the rock, a lumpy desktop moon, a flat strip of foam"
+  "note": "striped tower with a lit lantern and a long beam, rain, moon, clouds, cottage, outlying rocks with surf; scribbled crack lines over the rock, a lumpy desktop moon, a flat strip of foam",
+  "finished": "2026-10-10T22:57+02:00"
  },
  {
   "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v9, check supervisor + plan step \u00b7 #1",
@@ -1031,7 +1124,8 @@
   "minutes": 25.4,
   "score": 7.5,
   "outcome": "done",
-  "note": "big S-curved trunk with four blossom pads against a banded sunset, sun glow, mountains, mossy rock; the small blue pot is half hidden under the trunk base and the foreground is a flat dark band"
+  "note": "big S-curved trunk with four blossom pads against a banded sunset, sun glow, mountains, mossy rock; the small blue pot is half hidden under the trunk base and the foreground is a flat dark band",
+  "finished": "2026-10-11T00:49+02:00"
  },
  {
   "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v9, check supervisor + plan step \u00b7 #1",
@@ -1042,7 +1136,8 @@
   "minutes": 22.8,
   "score": 6.5,
   "outcome": "done",
-  "note": "striped tower, cottage with lit windows, haloed moon, rain, surf around a huge blocky rock; the lantern and beam are cut off by the top edge on desktop and the tower is a thin pole on phone"
+  "note": "striped tower, cottage with lit windows, haloed moon, rain, surf around a huge blocky rock; the lantern and beam are cut off by the top edge on desktop and the tower is a thin pole on phone",
+  "finished": "2026-10-11T00:47+02:00"
  },
  {
   "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v9, check supervisor + plan step \u00b7 #1",
@@ -1053,7 +1148,8 @@
   "minutes": 27.9,
   "score": 7.5,
   "outcome": "done",
-  "note": "red brick mill with four lattice sails, tulip rows in stripes, sunset with clouds, distant mills, reflection and sun glitter on the canal; tulip rows read as repeating noise"
+  "note": "red brick mill with four lattice sails, tulip rows in stripes, sunset with clouds, distant mills, reflection and sun glitter on the canal; tulip rows read as repeating noise",
+  "finished": "2026-10-11T01:18+02:00"
  },
  {
   "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v9, check supervisor + plan step \u00b7 #1",
@@ -1064,6 +1160,55 @@
   "minutes": 26.8,
   "score": 8.0,
   "outcome": "done",
-  "note": "clean KPI cards with deltas, month picker and theme toggle, ranked category bars, grouped income vs spending columns with the current month highlighted; mono digits look out of place"
+  "note": "clean KPI cards with deltas, month picker and theme toggle, ranked category bars, grouped income vs spending columns with the current month highlighted; mono digits look out of place",
+  "finished": "2026-10-11T01:17+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10, speed \u00b7 #1",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10, speed",
+  "attempt": "#1",
+  "minutes": 19.3,
+  "score": 7.0,
+  "outcome": "done",
+  "note": "big S-curved textured trunk, five shaded pads that sway, glowing sun, wind streaks and leaves, distant hills, a stone lantern; the pot is a thin dark slab the trunk runs through with the root ball showing beneath it, dotted shadow lines under the pads, an unreadable caption",
+  "finished": "2026-10-11T09:54+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.5, phase-split thinking \u00b7 #3",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v8.5, phase-split thinking",
+  "attempt": "#3",
+  "minutes": 24.8,
+  "score": 7.5,
+  "outcome": "done",
+  "note": "shallow red pot on a wooden bench, S-curved bark-textured trunk, five shaded pads that sway, sun with a halo, wind streaks and leaves, hills, rocks and grass; small, flat pads joined by straight bars, and the bottom third of the screen is empty sand",
+  "finished": "2026-10-11T10:20+02:00"
+ },
+ {
+  "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10, speed \u00b7 #1",
+  "brief": "Lighthouse",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10, speed",
+  "attempt": "#1",
+  "minutes": 20.5,
+  "score": 6.5,
+  "outcome": "done",
+  "note": "striped tower with a lit lantern and a sweeping beam, keeper's house, moon, rain, rolling sea with foam caps; on desktop the rock is a flat dark block in open water with no surf at its base, the tower is small, the clouds are rows of orbs, and the beam swings down through the island",
+  "finished": "2026-10-11T10:41+02:00"
+ },
+ {
+  "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v8.5, phase-split thinking \u00b7 #3",
+  "brief": "Lighthouse",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v8.5, phase-split thinking",
+  "attempt": "#3",
+  "minutes": 21.8,
+  "score": 7.5,
+  "outcome": "done",
+  "note": "big cracked cliff with a continuous surf line, striped tower with a lit lantern, haloed moon, drifting clouds, rain, foamed outcrops, rolling sea; the beam is a short stub that stays in the top corner, the keeper's house is a dark box on a slab, the scene leans right",
+  "finished": "2026-10-11T11:04+02:00"
  }
 ]

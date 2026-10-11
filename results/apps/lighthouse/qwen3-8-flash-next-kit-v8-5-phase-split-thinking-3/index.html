@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lighthouse at Night</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #06071a; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="pixel-kit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var R = PK.ramps;
+  var SKY = PK.skies.night;
+  var CLOUD = ["#131a38", "#1a2146", "#272e58", "#333c6c", "#414c84"];
+  var BEAMC = ["#5d4526", "#a8742e", "#ffe08a"];
+  var FOAMC = ["#cfe8f2", "#ffffff"];
+  var lerp = function (a, b, f) { return a + (b - a) * f; };
+
+  var view = null, skyL = null, fgL = null;
+  var lay = null, moon = { x: 0, y: 0, r: 6 }, lantern = { x: 0, y: 0 };
+  var cliff = null, seaRocks = [], houseWindows = [];
+  var clouds = [
+    { fy: 0.10, s: 1.6, spd: 1.1, seed: 31, x: 0 },
+    { fy: 0.17, s: 2.1, spd: 1.7, seed: 57, x: 0 },
+    { fy: 0.27, s: 1.3, spd: 0.8, seed: 83, x: 0 },
+    { fy: 0.21, s: 1.0, spd: 2.2, seed: 109, x: 0 }
+  ];
+  var rain = PK.drift({ n: 70, seed: 21, area: [0, 0, 1, 1], vx: [-13, -8], vy: [62, 84], len: [3, 5] });
+
+  function cliffProfile(u) {
+    if (u < 0.28) return Math.max(0.08, (u / 0.28) * 0.7);
+    if (u < 0.78) return 1;
+    return Math.max(0.2, 1 - ((u - 0.78) / 0.22) * 0.8);
+  }
+
+  function drawPlatform(x0, x1, platY) {
+    var rnd = PK.rng(99);
+    PK.rect(x0, platY, x1 - x0 + 1, 1, "#5e6178");
+    PK.rect(x0, platY + 1, x1 - x0 + 1, 1, "#2c2d42");
+    for (var y = platY + 2; y <= platY + 14; y++) {
+      var inset = Math.round((y - platY - 2) / 12 * 2);
+      for (var x = x0 + inset; x <= x1 - inset; x++) {
+        var c = "#1c1c2c";
+        if (rnd() < 0.12) c = "#2c2d42";
+        if (rnd() < 0.06) c = "#0e0e18";
+        if ((x === x0 + inset || x === x1 - inset) && rnd() < 0.5) c = rnd() < 0.5 ? "#2c2d42" : "#0e0e18";
+        PK.px(x, y, c);
+      }
+    }
+  }
+
+  function drawTower(cx, baseY, s) {
+    var towerH = Math.round(34 * s);
+    var baseW = Math.max(11, Math.round(13 * s));
+    var topW = Math.max(7, Math.round(8 * s));
+    var rnd = PK.rng(4242);
+    var WHITE = R.whitePaint, RED = R.brickRed, STONE = R.nightStone;
+    var bandH = Math.max(4, Math.round(towerH / 6));
+    for (var i = 0; i < towerH; i++) {
+      var y = baseY - 1 - i;
+      var f = i / (towerH - 1);
+      var hw = Math.max(1, Math.round((baseW + (topW - baseW) * f) / 2));
+      var ramp;
+      if (i < bandH) ramp = STONE;
+      else if (Math.floor((i - bandH) / bandH) % 2 === 0) ramp = WHITE;
+      else ramp = RED;
+      for (var k = -hw; k <= hw; k++) {
+        var c;
+        if (k === hw) c = ramp[0];
+        else if (k >= hw - 1) c = ramp[1];
+        else if (k <= -hw + 1) c = ramp[3];
+        else c = ramp[2];
+        if (k > -hw && k < hw && rnd() < 0.03) c = ramp[k < 0 ? 3 : 1];
+        PK.px(cx + k, y, c);
+      }
+    }
+    var dw = Math.max(2, Math.round(1.5 * s));
+    PK.rect(cx - dw, baseY - 6, 2 * dw + 1, 6, "#171223");
+    PK.rect(cx - dw - 1, baseY - 7, 2 * dw + 3, 1, "#44475e");
+
+    var deckW = topW + 4, half = Math.round(deckW / 2);
+    var deckY = baseY - towerH;
+    PK.rect(cx - Math.round(topW / 2) - 1, deckY, topW + 2, 2, "#2c2d42");
+    PK.rect(cx - half, deckY - 2, deckW, 2, "#1c1c2c");
+    PK.rect(cx - half, deckY - 2, deckW, 1, "#44475e");
+
+    var lw = Math.max(5, topW - 2), lh = Math.max(5, Math.round(6 * s));
+    PK.rect(cx - Math.round(lw / 2), deckY - 3 - lh, lw, lh, "#23222e");
+    var gw = lw - 2, gh = lh - 2;
+    var gl = cx - Math.round(gw / 2), gt = deckY - 3 - lh + 1;
+    PK.rect(gl, gt, gw, gh, "#c4612a");
+    PK.rect(gl, gt, gw, 1, "#f2a33a");
+    var gy = gt + Math.round(gh / 2);
+    PK.rect(gl + 1, gy, gw - 2, 1, "#ffe08a");
+    PK.rect(cx, gt, 1, gh, "#23222e");
+
+    var roofY = deckY - 4 - lh;
+    PK.rect(cx - Math.round(lw / 2) - 1, roofY, lw + 2, 1, "#1c1c2c");
+    for (var j = 0; j < 3; j++) {
+      var rw = lw - j * 2;
+      PK.rect(cx - Math.round(rw / 2), roofY - 1 - j, rw, 1, j === 2 ? "#44475e" : "#2c2d42");
+      PK.px(cx - Math.round(rw / 2), roofY - 1 - j, "#5e6178");
+    }
+    PK.px(cx, roofY - 4, "#6b7090");
+    PK.px(cx, roofY - 5, "#6b7090");
+
+    var railTop = deckY - 6, railOut = Math.round(lw / 2) + 1;
+    for (var r = -half; r <= half; r += 2) {
+      if (Math.abs(r) < railOut) continue;
+      PK.rect(cx + r, railTop + 1, 1, 4, "#565b78");
+    }
+    PK.rect(cx - half, railTop, railOut - half, 1, "#6b7090");
+    PK.rect(cx + railOut - 1, railTop, half - railOut + 1, 1, "#6b7090");
+
+    lantern.x = cx;
+    lantern.y = gy;
+    return roofY - 5;
+  }
+
+  function drawHouse(x, baseY, s) {
+    var w = Math.max(11, Math.round(13 * s));
+    var h = Math.max(6, Math.round(7 * s));
+    var ST = R.nightStone;
+    var roofH = Math.max(4, Math.round(4 * s));
+    PK.rect(x + w - 5, baseY - h - roofH + 1, 2, roofH, "#2c2d42");
+    PK.rect(x + w - 5, baseY - h - roofH + 1, 2, 1, "#44475e");
+    for (var j = 0; j < roofH; j++) {
+      var inset = Math.round(((j + 1) / roofH) * (w / 2));
+      var c = j === 0 ? "#15151f" : j === roofH - 1 ? "#5e6178" : "#232538";
+      PK.rect(x - 1 + inset, baseY - h - 1 - j, w + 2 - inset * 2, 1, c);
+      PK.px(x - 1 + inset, baseY - h - 1 - j, "#44475e");
+    }
+    PK.rect(x, baseY - h, w, h, ST[2]);
+    PK.rect(x, baseY - h, 1, h, ST[3]);
+    PK.rect(x + w - 1, baseY - h, 1, h, ST[1]);
+    PK.rect(x, baseY - 1, w, 1, ST[0]);
+    PK.rect(x + 2, baseY - h + 2, 2, 2, "#f2a33a");
+    PK.px(x + 2, baseY - h + 2, "#ffd56a");
+    PK.rect(x + w - 5, baseY - h + 2, 2, 2, "#c4612a");
+    PK.px(x + w - 5, baseY - h + 2, "#f2a33a");
+    PK.rect(x + Math.round(w / 2) - 1, baseY - 4, 2, 4, "#171223");
+    houseWindows = [
+      { x: x + 3, y: baseY - h + 3 },
+      { x: x + w - 4, y: baseY - h + 3 }
+    ];
+  }
+
+  PK.fit(document.getElementById("c"), 140, function (v) {
+    view = v;
+    var W = v.W, H = v.H;
+    var s = Math.min(W, H) / 140;
+    var horizon = Math.round(H * 0.42);
+    var platY = horizon + Math.round(3 * s);
+    var baseY = Math.min(Math.round(H * 0.84), platY + Math.round(58 * s));
+    var towerX = Math.round(W * 0.6);
+    lay = { W: W, H: H, s: s, horizon: horizon, platY: platY, baseY: baseY, towerX: towerX };
+
+    var cw = Math.round(W * 0.58);
+    var cx0 = towerX - Math.round(cw * 0.42);
+    cw = W - cx0 + Math.round(8 * s);
+    var houseW = Math.max(11, Math.round(13 * s));
+    var houseX = towerX - Math.round(Math.max(11, Math.round(13 * s)) / 2) - 2 - houseW;
+
+    skyL = PK.layer(W, H, function () {
+      PK.gradient(0, 0, W, horizon + 2, SKY);
+      var mx = Math.round(W * 0.22), my = Math.round(H * 0.16);
+      var mr = Math.max(5, Math.round(7 * s));
+      PK.glow(mx, my, mr * 3, "#8fa0d8", 0.3, 5);
+      PK.disc(mx, my, mr, "#aebcd8");
+      PK.disc(mx - 1, my - 1, mr - 1, "#d8e2f0");
+      PK.disc(mx - 2, my - 2, Math.max(1, mr - 3), "#eef2fa");
+      PK.disc(mx + 2, my + 2, Math.max(1, Math.round(mr * 0.3)), "#aebcd8");
+      PK.px(mx + 1, my - 2, "#aebcd8");
+      moon = { x: mx, y: my, r: mr };
+    });
+
+    fgL = PK.layer(W, H, function () {
+      cliff = PK.rock(cx0, baseY, cw, baseY - platY, R.nightStone, {
+        profile: cliffProfile, rough: 4, seed: 7
+      });
+      drawPlatform(houseX - 3, towerX + 8, platY);
+      PK.rect(houseX - 1, platY + 1, houseW + 2, 1, "#0e0e18");
+      drawHouse(houseX, platY + 1, s);
+      PK.rect(towerX - 8, platY + 1, 17, 1, "#0e0e18");
+      drawTower(towerX, platY + 1, s);
+      seaRocks = [
+        PK.rock(Math.round(W * 0.10), Math.round(lerp(horizon, baseY, 0.55)), Math.round(15 * s), Math.round(7 * s), R.nightStone, { seed: 23 }),
+        PK.rock(Math.round(W * 0.28), Math.round(lerp(horizon, baseY, 0.78)), Math.round(20 * s), Math.round(9 * s), R.nightStone, { seed: 41 }),
+        PK.rock(Math.round(W * 0.46), Math.round(H - (H - baseY) * 0.28), Math.round(24 * s), Math.round(11 * s), R.nightStone, { seed: 63 })
+      ];
+    });
+
+    for (var i = 0; i < clouds.length; i++) clouds[i].x = (W + 80) * ((i * 0.37 + 0.1) % 1) - 40;
+    rain.setArea([0, -8, W, H]);
+  });
+
+  PK.loop(function (t, dt) {
+    var W = lay.W, H = lay.H, s = lay.s;
+    PK.blit(skyL);
+    PK.stars(0, 1, W, lay.horizon - 2, 42, t);
+    PK.sea(0, lay.horizon, W, H, t, R.nightWater);
+    PK.beam(lantern.x, lantern.y, -Math.PI / 2 + 1.22 * Math.sin(t * 0.3),
+      Math.hypot(W, H), 0.09, BEAMC, 0.5);
+    for (var i = 0; i < clouds.length; i++) {
+      var c = clouds[i];
+      c.x += c.spd * dt;
+      if (c.x > W + 40) c.x = -40 - 20 * c.s;
+      PK.pad(c.x, Math.round(c.fy * H), Math.round(9 * c.s * s), Math.round(3.2 * c.s * s), CLOUD, { seed: c.seed });
+    }
+    PK.blit(fgL);
+    PK.rockFoam(cliff, lay.baseY - 1, t, FOAMC, 17);
+    for (var j = 0; j < seaRocks.length; j++) {
+      PK.rockFoam(seaRocks[j], seaRocks[j].baseY - 1, t, FOAMC, 31 + j * 13);
+    }
+    for (var k = 0; k < houseWindows.length; k++) {
+      PK.glow(houseWindows[k].x, houseWindows[k].y, Math.max(2, Math.round(3 * s)), "#f2a33a", 0.25, 3);
+    }
+    PK.glow(lantern.x, lantern.y, Math.round((8 + 1.5 * Math.sin(t * 2.1)) * s), "#ffd56a", 0.5, 4);
+    var flick = Math.sin(t * 2.1) + Math.sin(t * 5.7);
+    PK.px(lantern.x, lantern.y, flick > 0.4 ? "#fff2c0" : "#ffe08a");
+    rain.step(dt);
+    rain.streaks(["#39497e", "#93a9d8"]);
+  });
+})();
+</script>
+</body>
+</html>

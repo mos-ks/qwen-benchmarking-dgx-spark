@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lighthouse at Night</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #06071a; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="pixel-kit.js"></script>
+<script>
+"use strict";
+const R = PK.ramps, S = PK.skies;
+const CLOUD = ["#10142b", "#1a2145", "#272f5e"];
+const CLOUD_EDGE = "#3b477e";
+
+const rain = PK.drift({ n: 64, seed: 42, area: [0, 0, 1, 1], vx: [-15, -9], vy: [90, 125], len: [3, 5] });
+
+const clouds = [];
+for (let i = 0; i < 4; i++) {
+  const rnd = PK.rng(100 + i * 7);
+  const puffs = [];
+  const n = 4 + Math.floor(rnd() * 3);
+  for (let k = 0; k < n; k++) puffs.push({ dx: Math.round((rnd() * 2 - 1) * (10 + i * 2)), dy: Math.round((rnd() * 2 - 1) * 2.4), r: 3 + Math.floor(rnd() * 3) });
+  clouds.push({ puffs, fx: rnd(), fy: 0.06 + rnd() * 0.14, sp: 1.5 + rnd() * 2.5, span: 40 + i * 8 });
+}
+
+let bgL = null, towerL = null, rockL = null, cliff = null, rocks = null, lamp = null, dims = null;
+
+PK.fit(document.getElementById("c"), 140, (v) => {
+  const W = v.W, H = v.H;
+  const P = v.portrait;
+  const horizon = Math.round(H * (P ? 0.5 : 0.42));
+  const towerH = Math.max(26, Math.round(Math.min(H * 0.3, W * 0.62)));
+  const cx = Math.round(W * 0.5);
+  const baseY = Math.round(H * 0.9);
+  const cliffW = Math.min(Math.max(Math.round(towerH * 1.1), 34), Math.round(W * 0.86));
+
+  bgL = PK.layer(W, H, () => {
+    PK.gradient(0, 0, W, horizon + 1, S.night);
+    PK.rect(0, horizon, W, H - horizon, R.nightWater[3]);
+    const mx = Math.round(W * 0.74), my = Math.round(H * 0.15), mr = Math.max(5, Math.round(Math.min(W, H) * 0.045));
+    PK.glow(mx, my, mr * 3, "#8a96d0", 0.14, 5);
+    PK.glow(mx, my, Math.round(mr * 1.7), "#c9d4f0", 0.32, 4);
+    PK.disc(mx, my, mr, "#dfe6f6");
+    PK.disc(mx - Math.round(mr * 0.35), my - Math.round(mr * 0.35), Math.max(1, Math.round(mr * 0.45)), "#f6f8ff");
+    PK.disc(mx + Math.round(mr * 0.45), my + Math.round(mr * 0.15), Math.max(1, Math.round(mr * 0.28)), "#c2cade");
+    PK.disc(mx - Math.round(mr * 0.15), my + Math.round(mr * 0.5), Math.max(1, Math.round(mr * 0.22)), "#c9d1e4");
+    const rnd = PK.rng(5);
+    for (let k = 0; k < 5; k++) {
+      const dx = cx - Math.round(cliffW * (0.72 + rnd() * 0.5));
+      if (dx < 2) continue;
+      const w = 8 + Math.floor(rnd() * 14), h = 2 + Math.floor(rnd() * 3);
+      for (let y = 0; y < h; y++) {
+        const half = Math.floor(w * 0.5 * (1 - y / h));
+        PK.rect(dx - half, horizon - 1 - y, half * 2 + 1, 1, "#242b55");
+      }
+    }
+  });
+
+  let ci, towerBase, bw, tw, bodyH;
+  towerL = PK.layer(W, H, () => {
+    cliff = PK.rock(cx - Math.round(cliffW / 2), baseY, cliffW, Math.round(towerH * 0.82), R.nightStone, { seed: 77, rough: Math.max(4, Math.round(towerH * 0.14)), ledges: Math.max(3, Math.round(towerH / 12)), cracks: Math.max(4, Math.round(cliffW / 9)) });
+    ci = Math.round(cliffW / 2);
+    towerBase = cliff.top(cliff.x + ci) + 1;
+    const bx = cliff.x + ci;
+    PK.rect(bx - Math.round(cliffW * 0.16), towerBase - 1, Math.round(cliffW * 0.32) + 1, 2, R.nightStone[2]);
+    PK.rect(bx - Math.round(cliffW * 0.16), towerBase, Math.round(cliffW * 0.32) + 1, 1, R.nightStone[0]);
+    bw = Math.max(10, Math.round(towerH * 0.165));
+    tw = Math.max(6, Math.round(towerH * 0.12));
+    const stripes = 6, sh = towerH / stripes;
+    bodyH = towerH - 5;
+    for (let i = 0; i < bodyH; i++) {
+      const f = i / bodyH;
+      const w = Math.round(bw + (tw - bw) * f);
+      const x0 = bx - (w >> 1), y = towerBase - 5 - i;
+      const ramp = Math.floor(i / sh) % 2 ? R.brickRed : R.whitePaint;
+      PK.rect(x0, y, w, 1, ramp[2]);
+      PK.px(x0, y, ramp[0]);
+      PK.px(x0 + 1, y, ramp[3]);
+      PK.px(x0 + w - 1, y, ramp[0]);
+      PK.px(x0 + w - 2, y, ramp[1]);
+      if (i % 7 === 3 && w > 7) PK.px(x0 + 2 + ((i * 3) % (w - 4)), y, ramp[1]);
+    }
+    const doorW = Math.max(3, Math.round(bw * 0.32)), doorH = doorW + 2;
+    const dx0 = bx - (doorW >> 1), dy0 = towerBase - 1 - doorH;
+    PK.rect(dx0 - 1, dy0 - 1, doorW + 2, doorH + 1, R.nightStone[0]);
+    PK.rect(dx0, dy0, doorW, doorH, R.clay[1]);
+    PK.rect(dx0, dy0, 1, doorH, R.clay[2]);
+    PK.px(dx0, dy0, R.clay[3]);
+    PK.rect(dx0 + 1, dy0 + 1, doorW - 2, 1, R.clay[0]);
+    const wy1 = towerBase - 5 - Math.round(bodyH * 0.62), wy2 = towerBase - 5 - Math.round(bodyH * 0.3);
+    for (const wy of [wy1, wy2]) {
+      PK.rect(bx - 1, wy, 2, 3, R.nightStone[0]);
+      PK.rect(bx - 1, wy, 1, 2, R.warmLight[2]);
+    }
+    const gw = tw + 6, gy = towerBase - 5 - bodyH;
+    PK.rect(bx - (gw >> 1), gy, gw, 2, R.nightStone[2]);
+    PK.rect(bx - (gw >> 1), gy, gw, 1, R.nightStone[3]);
+    PK.rect(bx - (gw >> 1), gy + 2, gw, 1, R.nightStone[0]);
+    for (let x = bx - Math.round(bw * 0.32); x < bx + Math.round(bw * 0.32); x++) PK.px(x, gy + 3, R.nightStone[1]);
+    for (let x = bx - (gw >> 1) + 1; x < bx - (gw >> 1) + gw - 1; x += 2) PK.px(x, gy - 2, R.nightStone[3]);
+    PK.px(bx - (gw >> 1), gy - 2, R.nightStone[2]);
+    PK.px(bx - (gw >> 1) + gw - 1, gy - 2, R.nightStone[2]);
+    PK.rect(bx - (gw >> 1), gy - 3, gw, 1, R.nightStone[3]);
+    const lw = tw, lh = Math.max(5, Math.round(towerH * 0.12));
+    const ly1 = gy - 3, ly0 = ly1 - lh;
+    PK.rect(bx - (lw >> 1), ly0, lw, lh, R.warmLight[1]);
+    PK.rect(bx - (lw >> 1) + 1, ly0 + 1, Math.max(1, lw - 2), lh - 2, R.warmLight[2]);
+    PK.rect(bx - 1, ly0 + 1, 2, lh - 2, R.warmLight[3]);
+    for (let x = bx - (lw >> 1) + 2; x < bx + (lw >> 1); x += 2) PK.px(x, ly0 + Math.max(1, (lh >> 1)), R.nightStone[1]);
+    PK.px(bx - (lw >> 1), ly0, R.nightStone[0]);
+    PK.px(bx + (lw >> 1), ly0, R.nightStone[0]);
+    const dr = Math.max(3, (lw >> 1) + 1);
+    PK.disc(bx, ly0, dr, R.nightStone[1]);
+    PK.disc(bx - 1, ly0 - 1, Math.max(1, dr - 2), R.nightStone[2]);
+    PK.px(bx - 1, ly0 - dr + 1, R.nightStone[3]);
+    PK.rect(bx, ly0 - dr - 2, 1, 2, R.nightStone[0]);
+    lamp = { x: bx, y: ly0 + Math.max(2, (lh >> 1)) };
+  });
+
+  rockL = PK.layer(W, H, () => {
+    const cH = Math.max(9, Math.min(15, Math.round(towerH * 0.26)));
+    const cW = cH + 4;
+    const cCol = Math.max(9, ci - Math.round(cliffW * 0.27));
+    const cx0 = cliff.x + cCol - (cW >> 1);
+    let hi = baseY, lo = baseY;
+    for (let i = -(cW >> 1) - 1; i <= (cW >> 1) + 1; i++) {
+      const tt = cliff.top(cliff.x + cCol + i);
+      if (tt < hi) hi = tt;
+      if (tt > lo) lo = tt;
+    }
+    const cBase = hi + 1;
+    const cBodyH = Math.max(4, Math.round(cH * 0.5));
+    const nRoof = cH - cBodyH;
+    const roofRows = [];
+    for (let r = 0; r < nRoof; r++) {
+      const half = Math.min((cW >> 1) + 1, Math.round(((r + 1) * (cW >> 1)) / nRoof) + (r === nRoof - 1 ? 1 : 0));
+      let s = "";
+      for (let i = 0; i < cW; i++) {
+        const d = i - (cW >> 1);
+        s += Math.abs(d) <= half ? (Math.abs(d) === half ? "e" : d <= 0 ? "L" : "D") : ".";
+      }
+      roofRows.push(s);
+    }
+    const bodyRows = [];
+    for (let r = 0; r < cBodyH; r++) {
+      let s = "";
+      for (let i = 0; i < cW; i++) {
+        if (i === 0 || i === cW - 1) s += "k";
+        else if (r === 0) s += "N";
+        else if (i >= cW - 3) s += "S";
+        else s += "M";
+      }
+      bodyRows.push(s);
+    }
+    const winRow = Math.max(1, Math.min(cBodyH - 3, Math.round(cBodyH * 0.45)));
+    for (const col of [2, Math.round(cW * 0.42)]) for (let dy = 0; dy < 2; dy++) {
+      const row = bodyRows[winRow + dy];
+      bodyRows[winRow + dy] = row.substring(0, col) + (dy === 0 ? "WW" : "wW") + row.substring(col + 2);
+    }
+    bodyRows[cBodyH - 1] = bodyRows[cBodyH - 1].substring(0, cW - 5) + "dd" + bodyRows[cBodyH - 1].substring(cW - 3);
+    const pal = { e: R.clay[0], L: R.clay[3], D: R.clay[2], M: R.whitePaint[2], S: R.whitePaint[1], N: R.whitePaint[3], k: R.whitePaint[0], W: R.warmLight[3], w: R.warmLight[2], d: R.nightStone[1] };
+    PK.rect(cx0 - 1, cBase, cW + 2, Math.max(1, lo - hi + 2), R.nightStone[1]);
+    PK.rect(cx0 - 1, cBase, cW + 2, 1, R.nightStone[2]);
+    PK.rect(cx0, cBase + Math.max(1, lo - hi + 2), cW, 1, R.nightStone[0]);
+    const pathX0 = cx0 + cW, pathX1 = cliff.x + ci - Math.round(cliffW * 0.16);
+    if (pathX1 > pathX0) {
+      PK.rect(pathX0, cBase - 2, pathX1 - pathX0, 2, R.nightStone[1]);
+      PK.rect(pathX0, cBase - 2, pathX1 - pathX0, 1, R.nightStone[2]);
+      for (let x = pathX0; x < pathX1; x += 3) PK.px(x, cBase - 3, R.nightStone[3]);
+    }
+    PK.sprite(roofRows, pal, cx0, cBase - cH);
+    PK.sprite(bodyRows, pal, cx0, cBase - cBodyH);
+    PK.px(cx0 + (cW >> 1), cBase - cH, R.clay[4]);
+    const rnd = PK.rng(33);
+    for (let k = 0; k < cW; k++) {
+      const tx = cx0 + 1 + Math.floor(rnd() * (cW - 2));
+      const ty = cBase - cBodyH + 1 + Math.floor(rnd() * (cBodyH - 2));
+      PK.px(tx, ty, rnd() < 0.5 ? R.whitePaint[1] : R.nightStone[2]);
+    }
+    PK.glow(cx0 + 3, cBase - cBodyH + winRow, 3, "#f2a33a", 0.3, 3);
+    PK.glow(cx0 + Math.round(cW * 0.42), cBase - cBodyH + winRow, 3, "#f2a33a", 0.3, 3);
+    const chX = cx0 + cW - 4, chTop = cBase - cH - 2;
+    PK.rect(chX, chTop, 2, (cH - cBodyH) + 3, R.clay[1]);
+    PK.rect(chX, chTop, 1, 2, R.clay[2]);
+    PK.rect(chX, chTop, 2, 1, R.clay[0]);
+    const rw = Math.max(5, Math.round(towerH * 0.1));
+    const r1 = PK.rock(cx + Math.round(cliffW * 0.42), horizon + Math.round(H * 0.13), rw * 2, Math.max(4, Math.round(rw * 0.9)), R.nightStone, { seed: 901, rough: 2 });
+    const r2 = PK.rock(cx - Math.round(cliffW * 0.42) - rw * 2, horizon + Math.round(H * 0.2), rw * 2, Math.max(4, Math.round(rw * 0.75)), R.nightStone, { seed: 902, rough: 2 });
+    const r3 = PK.rock(cx - Math.round(cliffW * 0.62) - rw, horizon + Math.round(H * 0.05), Math.round(rw * 1.6), Math.max(3, Math.round(rw * 0.55)), R.nightStone, { seed: 903, rough: 2 });
+    rocks = [r1, r2, r3];
+  });
+
+  dims = { W, H, horizon };
+  rain.setArea([-6, -8, W + 6, H]);
+});
+
+PK.loop((t, dt) => {
+  if (!dims || !lamp || !cliff) return;
+  const { W, H, horizon } = dims;
+  PK.blit(bgL);
+  PK.stars(0, 0, W, horizon - 4, Math.max(24, Math.round((W * H) / 300)), t);
+  const span = W + 48;
+  for (const cl of clouds) {
+    const x = ((((cl.fx * span + t * cl.sp) % span) + span) % span) - 24;
+    const y = Math.round(cl.fy * H);
+    for (const p of cl.puffs) PK.disc(x + p.dx, y + p.dy, p.r + 1, CLOUD[0]);
+    for (const p of cl.puffs) PK.disc(x + p.dx, y + p.dy, p.r, CLOUD[1]);
+    for (const p of cl.puffs) PK.disc(x + p.dx - 1, y + p.dy - 1, p.r - 1, CLOUD[2]);
+    for (const p of cl.puffs) PK.disc(x + p.dx - 2, y + p.dy - 2, Math.max(1, p.r - 3), CLOUD_EDGE);
+  }
+  PK.sea(0, horizon, W, H, t, R.nightWater, 5);
+  PK.blit(towerL);
+  const th = t * 0.55;
+  for (const off of [0, Math.PI]) {
+    PK.beam(lamp.x, lamp.y, th + off, Math.max(W, H) * 1.15, 0.085, ["#4a4470", "#c4612a", "#ffe08a"], 0.5);
+  }
+  const pulse = 0.55 + 0.45 * Math.pow(Math.max(0, Math.cos(2 * th)), 2);
+  PK.glow(lamp.x, lamp.y, Math.max(6, Math.round(H * 0.045)), "#ffd56a", 0.35 + 0.3 * pulse, 4);
+  PK.disc(lamp.x, lamp.y, 1, "#fff2c0");
+  PK.blit(rockL);
+  PK.rockFoam(cliff, H, t, ["#cfe8f2", "#ffffff"], 17);
+  rocks.forEach((rk, i) => PK.rockFoam(rk, rk.baseY - 1, t, ["#cfe8f2", "#ffffff"], 21 + i));
+  rain.step(dt);
+  rain.streaks(["#31406e", "#93a8d8"]);
+});
+</script>
+</body>
+</html>
