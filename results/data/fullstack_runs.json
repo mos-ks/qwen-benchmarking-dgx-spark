@@ -350,5 +350,19 @@
   "score": 1.0,
   "seconds": 561,
   "note": "scored 0.625 at first: the browser check wanted the exact label \"WIP limit\" and the agent named each input \"WIP limit for <column>\"; the check now accepts that, and every run was rescored"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Opus 5.5 (Claude Code subagent)",
+  "score": 1.0,
+  "seconds": 595
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 766
  }
 ]

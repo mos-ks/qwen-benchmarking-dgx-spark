@@ -118,7 +118,7 @@ of each run in order, then the mean time and its multiple of Opus's time.
 | `plants-fullstack` | 1.0, 9.5 min | 1.0, 0.7 in 9.8, 21.6 min; mean 15.7 min (1.7x) | 1.0, 0.8 in 16.9, 21.9 min; mean 19.4 min (2.0x) |
 | `habits-api` | 1.0, 5.3 min | 1.0, 1.0 in 15.4, 19.9 min; mean 17.7 min (3.4x) | 1.0, 1.0 in 13.4, 10.5 min; mean 12.0 min (2.3x) |
 | **All four** | **1.00**, 43.1 min | **0.97** mean score, 78.2 min (1.8x) | **0.95** mean score, 60.3 min (1.4x) |
-| `board-feature` (new) | not run yet | 1.0 in 8.8 min | 1.0 in 9.4 min |
+| `board-feature` (new) | 1.0, 9.9 min | 1.0 in 8.8 min (0.9x) | 1.0, 1.0 in 9.4, 12.8 min; mean 11.1 min (1.1x) |
 
 - **Kit v10 is about a quarter faster than v8.5 at the same quality.** Summed over the mean time per
   case, v10 needs 1.4 times Opus's time and v8.5 1.8 times. Quality is level within noise: v8.5 missed
@@ -141,8 +141,8 @@ of each run in order, then the mean time and its multiple of Opus's time.
   pytest, vitest): fix a React search box that filters on the previous keystroke, and add per-column
   work-in-progress limits across a v2 schema migration, an API that answers 409 and must hold under 12
   simultaneous requests, and a UI that rolls back a refused move and shows the server's message. Each
-  hidden mode was checked against a reference implementation and nine one-mistake mutants. Its first runs
-  happened offline, so the Opus baseline is still to come.
+  hidden mode was checked against a reference implementation and nine one-mistake mutants. Both kits match
+  Opus on it in about the same time.
 
 ## Feature requests in real repositories
 
