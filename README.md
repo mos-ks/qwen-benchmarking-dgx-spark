@@ -144,6 +144,23 @@ of each run in order, then the mean time and its multiple of Opus's time.
   hidden mode was checked against a reference implementation and nine one-mistake mutants. Its first runs
   happened offline, so the Opus baseline is still to come.
 
+## Feature requests in real repositories
+
+Each agent gets a real open-source repository at the commit before a merged pull request (merged after
+June 2026, past the models' training data) and a feature request written from the pull request. The pull
+request's own tests, which the agent never sees, decide whether the feature works; the wider test suite
+around the change checks nothing broke; and the agent must add tests of its own. Every change is
+published as a diff next to the upstream pull request's, in [`results/diffs/`](results/diffs/).
+
+| Case | Upstream PR | Opus 5.5 | kit v10 | kit v10, low thinking |
+|---|---|---|---|---|
+| [`sqlglot-alter-options`](https://github.com/tobymao/sqlglot/pull/8565): MySQL `ALTER TABLE` options between actions (parser, Python) | +31 −13 | 1.0 in 7.3 min, +86 −6 | queued | queued |
+| [`hono-jwt-realm`](https://github.com/honojs/hono/pull/5141): a `realm` option for the jwt and jwk middleware, with quote escaping (TypeScript) | +137 −2 | 1.0 in 3.0 min, +255 −2 | queued | queued |
+| [`hono-pretty-json-types`](https://github.com/honojs/hono/pull/5226): prettyJSON formats every JSON media type, and only those (TypeScript) | +50 −1 | 1.0 in 2.0 min, +78 −1 | queued | queued |
+
+Each case was checked on the base commit (feature tests fail, regression passes: 0.2) and with the
+upstream pull request applied (1.0). Raw data: [`results/data/realrepo_runs.json`](results/data/realrepo_runs.json).
+
 Two hidden-test bugs were found and fixed on the way, and every run was rescored with the fixed checks:
 the pytest check of two cases used a `${env:...}` reference the runner did not expand (every agent
 failed it), and the plant app's UI check picked the innermost element containing the plant's name,

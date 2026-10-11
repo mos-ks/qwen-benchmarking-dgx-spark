@@ -1,0 +1,85 @@
+diff --git a/sqlglot/parser.py b/sqlglot/parser.py
+index e218cb5..61ad200 100644
+--- a/sqlglot/parser.py
++++ b/sqlglot/parser.py
+@@ -9457,20 +9457,25 @@ class Parser:
+ 
+         actions = ensure_list(parser(self) if parser else None)
+         if actions or options:
+-            # More actions of a different kind may follow, e.g. ADD COLUMN a INT, DROP COLUMN b.
+-            # The comma before them may have already been consumed by the previous parser
+-            while (
+-                self.ALTER_TABLE_MIXED_ACTIONS
+-                and (self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA)
+-                and not self._match_texts(self.PROPERTY_PARSERS, advance=False)
+-                and self._match_texts(self.ALTER_PARSERS)
++            # Actions of different kinds and table options may alternate, e.g. MySQL's
++            # ADD c INT, AUTO_INCREMENT=5, ADD d INT. The comma before an item may have already
++            # been consumed by the previous parser
++            while self.ALTER_TABLE_MIXED_ACTIONS and (
++                self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA
+             ):
+-                parser = self.ALTER_PARSERS[self._prev.text.upper()]
+-                parsed = ensure_list(self._try_parse(lambda: parser(self)))
+-                if not parsed or any(isinstance(action, exp.Command) for action in parsed):
+-                    return self._parse_as_command(start)
+-
+-                actions.extend(parsed)
++                if not self._match_texts(
++                    self.PROPERTY_PARSERS, advance=False
++                ) and self._match_texts(self.ALTER_PARSERS):
++                    parser = self.ALTER_PARSERS[self._prev.text.upper()]
++                    parsed = ensure_list(self._try_parse(lambda: parser(self)))
++                    if not parsed or any(isinstance(action, exp.Command) for action in parsed):
++                        return self._parse_as_command(start)
++
++                    actions.extend(parsed)
++                elif properties := self._try_parse(self._parse_properties):
++                    options.extend(properties.expressions)
++                else:
++                    break
+ 
+             not_valid = self._match_text_seq("NOT", "VALID")
+             if properties := self._try_parse(self._parse_properties):
+diff --git a/tests/dialects/test_mysql.py b/tests/dialects/test_mysql.py
+index 435f298..b1aa760 100644
+--- a/tests/dialects/test_mysql.py
++++ b/tests/dialects/test_mysql.py
+@@ -486,6 +486,12 @@ class TestMySQL(Validator):
+                 1,
+             ),
+             ("ALTER TABLE t COMMENT='hi', AUTO_INCREMENT=3000000000", None, 0, 2),
++            (
++                "ALTER TABLE t ADD c INT, AUTO_INCREMENT=5, ADD d INT",
++                "ALTER TABLE t ADD COLUMN c INT, ADD COLUMN d INT, AUTO_INCREMENT=5",
++                2,
++                1,
++            ),
+             ("ALTER TABLE t MODIFY COLUMN c INT COMMENT 'col', COMMENT='tbl'", None, 1, 1),
+             ("ALTER TABLE t CHANGE COLUMN c d INT, COMMENT='hi'", None, 1, 1),
+             ("ALTER TABLE t ADD COLUMN c INT, COMMENT='x', AUTO_INCREMENT=5", None, 1, 2),
+@@ -523,6 +529,10 @@ class TestMySQL(Validator):
+             "ALTER TABLE t ADD COLUMN a INT, DROP b, ADD COLUMN c INT",
+             "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ADD COLUMN c INT",
+         ).assert_is(exp.Alter)
++        self.validate_identity(
++            "ALTER TABLE t ADD COLUMN c INT SECONDARY_ENGINE_ATTRIBUTE='{}', ADD COLUMN z INT",
++            check_command_warning=True,
++        )
+ 
+     def test_column_key_constraint(self):
+         self.validate_identity(
+diff --git a/tests/dialects/test_starrocks.py b/tests/dialects/test_starrocks.py
+index 2b0669b..662095c 100644
+--- a/tests/dialects/test_starrocks.py
++++ b/tests/dialects/test_starrocks.py
+@@ -254,6 +254,9 @@ class TestStarrocks(Validator):
+ 
+         # RENAME table without TO keyword
+         self.validate_identity("ALTER TABLE t1 RENAME t2")
++        self.validate_identity(
++            "ALTER TABLE t ADD COLUMN c INT TO r1, ADD COLUMN d INT", check_command_warning=True
++        )
+ 
+     def test_identity(self):
+         self.validate_identity("SELECT CAST(`a`.`b` AS INT) FROM foo")

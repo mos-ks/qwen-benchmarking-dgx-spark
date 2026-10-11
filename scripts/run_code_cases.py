@@ -101,13 +101,25 @@ def prepare_case(case: dict, out: Path) -> Path:
     if ws.exists():
         shutil.rmtree(ws)
     scaffold = case.get("vars", {}).get("scaffold")
-    if scaffold:
+    repo = case.get("vars", {}).get("repo")
+    if repo:
+        # A real repository at the commit before a merged pull request, git history included so the
+        # agent's change is a plain `git diff`. Installed dependencies are shared, not copied: they are
+        # linked from the prepared checkout and kept out of git's view.
+        src = SUITE / "repos" / repo
+        shutil.copytree(src, ws, symlinks=True, ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
+        links = case["vars"].get("links", [])
+        for rel in links:
+            (ws / rel).symlink_to(src / rel)
+        with open(ws / ".git" / "info" / "exclude", "a") as exclude:
+            exclude.writelines(f"/{rel}\n" for rel in links)
+    elif scaffold:
         shutil.copytree(
             SUITE / "scaffolds" / scaffold, ws, ignore=shutil.ignore_patterns("node_modules", "__pycache__")
         )
     else:
         ws.mkdir(parents=True)
-    if (ws / "package.json").exists():
+    if not repo and (ws / "package.json").exists():
         subprocess.run(
             ["npm", "install", "--silent", "--no-audit", "--no-fund"],
             cwd=ws,

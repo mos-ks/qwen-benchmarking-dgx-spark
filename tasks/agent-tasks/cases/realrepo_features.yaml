@@ -1,0 +1,96 @@
+# Feature requests in real open-source repositories. Each workspace is the repository at the commit
+# before a merged pull request (merged after June 2026, past the models' training data); the pull
+# request's own test changes are the hidden tests. Modes: feature (the PR's tests pass), regression
+# (the wider test set around the change still passes), owntests (the agent added tests that pass).
+
+- id: sqlglot-alter-options
+  input: |
+    This is the sqlglot repository (a SQL parser and transpiler, Python). Feature request:
+
+    MySQL accepts the actions and the table options of an ALTER TABLE in any order, for example
+
+        ALTER TABLE t ADD c INT, AUTO_INCREMENT=5, ADD d INT
+
+    sqlglot does not parse a table option that sits between two actions: such a statement ends up as an
+    opaque exp.Command instead of an exp.Alter. Make the parser accept table options between actions. The
+    statement above must parse (dialect mysql) into an exp.Alter with the two ADD COLUMN actions and the
+    AUTO_INCREMENT=5 option, and generate as
+
+        ALTER TABLE t ADD COLUMN c INT, ADD COLUMN d INT, AUTO_INCREMENT=5
+
+    Statements the parser cannot fully understand must still fall back to an exp.Command with a warning,
+    as they do today, in every dialect. Add tests. The dialect tests run with
+    `python3 -m pytest tests/dialects/test_mysql.py`.
+  tags: [coding, real-repo, python, parser, feature]
+  vars:
+    repo: sqlglot-8565
+  expect:
+    workspace_commands:
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", sqlglot-8565, feature]
+        must_exit: 0
+        weight: 3
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", sqlglot-8565, regression]
+        must_exit: 0
+        weight: 1
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", sqlglot-8565, owntests]
+        must_exit: 0
+        weight: 1
+
+- id: hono-jwt-realm
+  input: |
+    This is the Hono repository (a web framework, TypeScript). Dependencies are installed; run tests with
+    `npx vitest run <path>`, for example `npx vitest run src/middleware/jwt`.
+
+    Feature request: the `jwt` and `jwk` middleware answer a failed authentication with a 401 whose
+    `WWW-Authenticate` header uses the full request URL as the realm:
+
+        WWW-Authenticate: Bearer realm="https://api.example.com/v1/users/42?token=abc",error="invalid_token",...
+
+    RFC 6750 treats `realm` as a stable name for the protection space. Add an optional `realm` option
+    to both `jwt()` and `jwk()`, like the one `bearerAuth` already has. When it is set, every 401
+    challenge from that middleware uses it: `Bearer realm="my-api",error="...",error_description="..."`.
+    When it is not set, keep today's behaviour (the request URL). A `"` inside the realm or inside the
+    error description must be escaped as `\"` so the header stays well-formed, the way `bearerAuth`
+    does it. Document the option in the JSDoc and add tests.
+  tags: [coding, real-repo, typescript, middleware, feature]
+  vars:
+    repo: hono-5141
+    links: [node_modules]
+  expect:
+    workspace_commands:
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", hono-5141, feature]
+        must_exit: 0
+        weight: 3
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", hono-5141, regression]
+        must_exit: 0
+        weight: 1
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", hono-5141, owntests]
+        must_exit: 0
+        weight: 1
+
+- id: hono-pretty-json-types
+  input: |
+    This is the Hono repository (a web framework, TypeScript). Dependencies are installed; run tests with
+    `npx vitest run <path>`, for example `npx vitest run src/middleware/pretty-json`.
+
+    Feature request: the `prettyJSON` middleware only formats responses whose Content-Type starts with
+    `application/json`. Make it format every JSON media type: `application/json` and structured-syntax
+    suffix types such as `application/problem+json`, `application/vnd.api+json` and
+    `application/ld+json`, with or without parameters like `; charset=utf-8`. Responses of other types
+    must be left untouched, including types that merely start with `application/json`, such as
+    `application/json-seq`. Add tests.
+  tags: [coding, real-repo, typescript, middleware, feature]
+  vars:
+    repo: hono-5226
+    links: [node_modules]
+  expect:
+    workspace_commands:
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", hono-5226, feature]
+        must_exit: 0
+        weight: 3
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", hono-5226, regression]
+        must_exit: 0
+        weight: 1
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", hono-5226, owntests]
+        must_exit: 0
+        weight: 1
