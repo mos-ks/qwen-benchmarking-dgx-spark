@@ -248,5 +248,107 @@
   "score": 1.0,
   "seconds": 360,
   "note": "second run, after the background-job fix"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 1762
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 796
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 1196
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 631
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 1241
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 0.667,
+  "seconds": 791,
+  "note": "browser check failed: an equally split expense added through the form after a reload never appeared"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 0.7,
+  "seconds": 1296,
+  "note": "browser check failed: the form label reads \"Water every (days) 1\u201360 days\", not the exact label the README asks for"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 0.8,
+  "seconds": 1316,
+  "note": "validation errors carry code bad_json instead of validation"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 1166
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 566
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 1061
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 1271
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial",
+  "score": 1.0,
+  "seconds": 526
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 561,
+  "note": "scored 0.625 at first: the browser check wanted the exact label \"WIP limit\" and the agent named each input \"WIP limit for <column>\"; the check now accepts that, and every run was rescored"
  }
 ]

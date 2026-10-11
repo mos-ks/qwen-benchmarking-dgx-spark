@@ -1,0 +1,52 @@
+# A change request in an existing FastAPI + React + TypeScript app: one React state bug and one
+# cross-layer feature (schema migration, API with a concurrency-safe limit, optimistic UI with rollback,
+# tests on both sides). Hidden modes check the old behaviour, the API, the upgrade of a shipped database,
+# the UI in a real browser, and the project's own tests.
+
+- id: board-feature
+  input: |
+    Taskboard (see README.md; API in app/, UI in web/) needs two changes.
+
+    1. Bug: the search box lags one keystroke behind. Typing "bu" shows the tasks that match "b". It must
+       show exactly the tasks whose title contains what is in the box.
+
+    2. Feature: work-in-progress limits per column.
+       - Every column in GET /api/board carries "wip_limit": a positive integer, or null for no limit
+         (the default, also for columns that exist today).
+       - PATCH /api/columns/{id} with {"wip_limit": <integer of at least 1, or null>} sets or clears the
+         limit and returns 200 with the column {"id", "name", "wip_limit"}. Any other value (0, negative
+         numbers, strings, decimals, booleans, ...) is a 400 validation error; an unknown column is a 404
+         not_found.
+       - A task can no longer be created in, or moved into, a column that already holds as many tasks as
+         its limit: the API answers 409 with code "wip_limit" and a message saying which column is full,
+         and nothing changes. This must hold when several requests arrive at the same moment. Renaming a
+         task, or "moving" it within its own column, is unaffected. Lowering a limit below the current
+         count is allowed; nothing moves.
+       - UI: in each column's section, a number input labelled "WIP limit" and a "Save limit" button. The
+         column heading shows the task count as "count / limit" (for example "2 / 3") when the column has
+         a limit, and the count alone when it has none.
+       - When the server refuses a move or a new task, the page shows the server's message and the task
+         stays where it was.
+       - Boards already in use run on version 1 of the database schema. Their data has to survive the
+         upgrade.
+       - Update README.md, the API tests and the UI tests.
+  tags: [coding, fullstack, fastapi, react, typescript, sqlite, migration, ui, existing-codebase, hard]
+  vars:
+    scaffold: fs_board
+  expect:
+    workspace_commands:
+      - run: [python3, -I, "hidden-tests/board_hidden_test.py", regression]
+        must_exit: 0
+        weight: 1
+      - run: [python3, -I, "hidden-tests/board_hidden_test.py", wip]
+        must_exit: 0
+        weight: 2
+      - run: [python3, -I, "hidden-tests/board_hidden_test.py", migrate]
+        must_exit: 0
+        weight: 1
+      - run: ["python3", "-I", "hidden-tests/board_hidden_test.py", ui]
+        must_exit: 0
+        weight: 3
+      - run: [python3, -I, "hidden-tests/board_hidden_test.py", owntests]
+        must_exit: 0
+        weight: 1

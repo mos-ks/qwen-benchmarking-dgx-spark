@@ -79,7 +79,7 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
 
   <section aria-labelledby="fs-title">
     <h2 class="sec" id="fs-title">Full-stack coding, scored by hidden tests</h2>
-    <p class="lede">Each case is a brief or a change request; deterministic tests the agent never sees start the app the way its README says, call the API, restart it and drive the UI in a real browser. Cells show the share of hidden checks passed and the wall-clock time, with the multiple of Opus's time; repeated runs are listed in the order they ran. "One at a time" runs had the GPU to themselves and compare directly with Opus; "two at once" runs shared it with another session, which slows decoding by about a quarter. Shaded rows are the two hardest cases. Raw data: <a href="results/data/fullstack_runs.json">fullstack_runs.json</a>.</p>
+    <p class="lede">Each case is a brief or a change request; deterministic tests the agent never sees start the app the way its README says, call the API, restart it and drive the UI in a real browser. Cells show the share of hidden checks passed and the wall-clock time, with the multiple of Opus's time; repeated runs are listed in the order they ran. "One at a time" runs had the GPU to themselves and compare directly with Opus; "two at once" runs shared it with another session, which slows decoding by about a quarter. Shaded rows are the three hardest cases. Raw data: <a href="results/data/fullstack_runs.json">fullstack_runs.json</a>.</p>
     <div class="fs-wrap"><table class="fs" id="fs"></table></div>
     <ol class="fs-notes" id="fs-notes"></ol>
   </section>
@@ -213,6 +213,7 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
   }
 
   const CASES = {
+    "board-feature": "change request in an existing FastAPI + React + TypeScript app: a React state bug, then work-in-progress limits across migration, API, concurrency and an optimistic UI",
     "splitter-feature": "change request in an existing app: a money bug, a feature, a schema migration, API and UI",
     "notes-fullstack": "multi-user notes app: sessions, per-user privacy, keyset pagination, lost-update protection, idempotent retries, UI",
     "plants-fullstack": "API, SQLite and web UI from a README, UI driven in a real browser",
@@ -224,7 +225,7 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
     "ledger-cents": "fix two money bugs in an existing Python module",
     "duration-module": "strict TypeScript module, signatures pinned by type tests",
   };
-  const HARD = new Set(["splitter-feature", "notes-fullstack"]);
+  const HARD = new Set(["board-feature", "splitter-feature", "notes-fullstack"]);
   const ARMS = [
     ["Opus 5.5 (Claude Code subagent)", "Opus 5.5"],
     ["Qwen3.8-Flash-Next + OpenCode + kit v10, serial", "kit v10 · one at a time"],

@@ -95,23 +95,41 @@ effort switch after a critique (it re-prefilled the whole context), a bash guard
 no longer matches its own shell, servers started in the foreground move to the background with a log,
 background jobs no longer hold the tool's output pipe), and autonomous-mode rules in `AGENTS.md`.
 
+Every case ran two to four times per kit, one session at a time, alternating kits; scores and times
+of each run in order, then the mean time and its multiple of Opus's time.
+
 | Case | Opus 5.5 | kit v8.5, serial | kit v10, serial |
 |---|---|---|---|
-| `splitter-feature` | 1.0 in 6.7 min | 1.0 in 11.0 min (1.6x) | 1.0 in 13.8 min (2.1x), run before the background-job fix: 2 min lost to a held pipe; rerun after it: 1.0 in 6.0 min (0.9x) |
-| `notes-fullstack` | 1.0 in 21.6 min | 1.0 in 36.2 min (1.7x) | 1.0 in 20.4 min (0.9x) |
-| `plants-fullstack` | 1.0 in 9.5 min | 1.0 in 9.8 min (1.0x) | 1.0 in 16.9 min (1.8x) |
-| `habits-api` | 1.0 in 5.3 min | 1.0 in 15.4 min (2.9x) | 1.0 in 13.4 min (2.6x) |
-| **All four** (first runs) | **1.00**, 43.1 min | **1.00**, 72.5 min (1.7x) | **1.00**, 64.7 min (1.5x) |
+| `splitter-feature` | 1.0, 6.7 min | 1.0, 1.0, 1.0 in 11.0, 20.7, 19.4 min; mean 17.1 min (2.5x) | 1.0, 1.0, 0.67, 1.0 in 13.8, 6.0, 13.2, 9.4 min; mean 10.6 min (1.6x) |
+| `notes-fullstack` | 1.0, 21.6 min | 1.0, 1.0, 1.0 in 36.2, 29.4, 17.7 min; mean 27.8 min (1.3x) | 1.0, 1.0, 1.0 in 20.4, 13.3, 21.2 min; mean 18.3 min (0.8x) |
+| `plants-fullstack` | 1.0, 9.5 min | 1.0, 0.7 in 9.8, 21.6 min; mean 15.7 min (1.7x) | 1.0, 0.8 in 16.9, 21.9 min; mean 19.4 min (2.0x) |
+| `habits-api` | 1.0, 5.3 min | 1.0, 1.0 in 15.4, 19.9 min; mean 17.7 min (3.4x) | 1.0, 1.0 in 13.4, 10.5 min; mean 12.0 min (2.3x) |
+| **All four** | **1.00**, 43.1 min | **0.97** mean score, 78.2 min (1.8x) | **0.95** mean score, 60.3 min (1.4x) |
+| `board-feature` (new) | not run yet | 1.0 in 8.8 min | 1.0 in 9.4 min |
 
-- **On notes, v10 matched Opus's time.** v8.5 lost 8.8 minutes to tool time: two shell commands ran to
-  the 120 s tool limit (a `pkill -f` that killed its own shell, and a backgrounded `&&` list that held
-  the output pipe) and its test suite took 40 s per run. v10's bash guard rewrites both commands so they
-  return at once, and the thinking budget cut reasoning tokens from 32.8k to 19.6k.
-- The Opus notes run read files outside its workspace, so its time is not a clean baseline.
-- **Decoding is now the bottleneck.** Across the four cases v10 spent 6.6 minutes in tools (2 of them in
-  the splitter pipe hang); the other 58 minutes are the model writing 28k to 51k tokens per case,
-  reasoning included, at about 42 tokens a second. One run per case per kit,
-  so single-case differences (plants went the other way) are within run-to-run noise.
+- **Kit v10 is about a quarter faster than v8.5 at the same quality.** Summed over the mean time per
+  case, v10 needs 1.4 times Opus's time and v8.5 1.8 times. Quality is level within noise: v8.5 missed
+  hidden checks in one of 10 runs and v10 in two of 11, and every other run passed every check.
+  - v8.5: a form label with a hint inside it, so not the exact label the README asks for.
+  - v10: an equally split expense added through the UI after a reload that never appeared, and validation
+    errors coded `bad_json` instead of `validation`.
+- **Run-to-run spread is large.** The same kit on the same case varies by up to 2x in time (v10 on
+  splitter: 6.0 to 13.8 minutes), so one run per case cannot rank two configurations.
+- **On notes, v10 is faster than Opus.** In v8.5's first notes run, two shell commands ran to the 120 s
+  tool limit: a `pkill -f` that killed its own shell, and a backgrounded `&&` list that held the output
+  pipe. v10's bash guard rewrites both, and its thinking budget cut that run's reasoning from 32.8k to
+  19.6k tokens. The Opus notes run read files outside its workspace, so its time is not a clean baseline.
+- **Decoding is the bottleneck.** In v10's first round, 6.6 of 64.7 minutes were tool time; the rest is
+  the model writing 28k to 51k tokens per case, reasoning included, at about 42 tokens a second. Raising
+  MTP from 3 to 6 draft tokens made it slower, not faster: replaying captured agent requests with thinking
+  on, decode fell from 39.8 to 36.5 tokens a second, because draft positions 4 to 6 were accepted only
+  20%, 13% and 9% of the time.
+- **`board-feature`** is a change request in an existing FastAPI + React + TypeScript app (uv, pnpm,
+  pytest, vitest): fix a React search box that filters on the previous keystroke, and add per-column
+  work-in-progress limits across a v2 schema migration, an API that answers 409 and must hold under 12
+  simultaneous requests, and a UI that rolls back a refused move and shows the server's message. Each
+  hidden mode was checked against a reference implementation and nine one-mistake mutants. Its first runs
+  happened offline, so the Opus baseline is still to come.
 
 Two hidden-test bugs were found and fixed on the way, and every run was rescored with the fixed checks:
 the pytest check of two cases used a `${env:...}` reference the runner did not expand (every agent

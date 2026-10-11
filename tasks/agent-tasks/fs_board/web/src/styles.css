@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; --line: #d6d6d0; --muted: #6b6b66; --danger: #b42318; }
+body { margin: 0; background: Canvas; color: CanvasText; }
+.app { max-width: 64rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+.top { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+.top h1 { margin: 0; font-size: 1.4rem; }
+label { display: inline-flex; gap: .4rem; align-items: center; }
+.add { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.error { color: var(--danger); margin: 0; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.column { border: 1px solid var(--line); border-radius: 8px; padding: .75rem; }
+.column h2 { font-size: 1rem; margin: 0 0 .5rem; display: flex; justify-content: space-between; }
+.count { color: var(--muted); font-weight: 400; }
+.column ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.card { display: flex; gap: .5rem; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: .5rem; }
+.card .title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
