@@ -429,5 +429,19 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking, serial",
   "score": 1.0,
   "seconds": 791
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 761
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 781
  }
 ]

@@ -57,6 +57,21 @@
   }
  },
  {
+  "case": "sqlglot-alter-options",
+  "pr": "https://github.com/tobymao/sqlglot/pull/8565",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 771,
+  "files": 3,
+  "added": 51,
+  "removed": 11,
+  "diff": "results/diffs/kit-v10-lint-rule/sqlglot-alter-options.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
   "case": "hono-jwt-realm",
   "pr": "https://github.com/honojs/hono/pull/5141",
   "arm": "Upstream pull request",
@@ -108,6 +123,21 @@
   "added": 91,
   "removed": 2,
   "diff": "results/diffs/kit-v10-low-thinking/hono-jwt-realm.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
+  "case": "hono-jwt-realm",
+  "pr": "https://github.com/honojs/hono/pull/5141",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 285,
+  "files": 4,
+  "added": 99,
+  "removed": 2,
+  "diff": "results/diffs/kit-v10-lint-rule/hono-jwt-realm.diff",
   "gates": {
    "ok": true,
    "failed": []
@@ -167,6 +197,21 @@
   "added": 62,
   "removed": 1,
   "diff": "results/diffs/kit-v10-low-thinking/hono-pretty-json-types.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
+  "case": "hono-pretty-json-types",
+  "pr": "https://github.com/honojs/hono/pull/5226",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 176,
+  "files": 2,
+  "added": 54,
+  "removed": 1,
+  "diff": "results/diffs/kit-v10-lint-rule/hono-pretty-json-types.diff",
   "gates": {
    "ok": true,
    "failed": []

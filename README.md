@@ -8,7 +8,7 @@ OpenCode with a harness that screenshots the page, critiques it with a calibrate
 best version and hands the agent a tested pixel-art drawing library) averages 7.4 over the four
 briefs against Opus's 9.1, inside or near the time budget.
 
-## Latest runs: kit v10 (live since 2026-10-11)
+## Latest visual runs: kit v10
 
 Scores from a not-blind Opus judge. Left: Opus 5.5's page for the same brief.
 
@@ -42,7 +42,8 @@ Visual goal, lowered from 8.5 to 8.0 on 2026-10-11: reached by kit v8.1, which s
 bonsai (on its second run) and on the lighthouse. The work has since moved to what the agent is for:
 [full-stack coding](#full-stack-coding-hidden-tests) and
 [feature requests in real repositories](#feature-requests-in-real-repositories), matching Opus within
-twice its time. Kit v10 is live. Kit v8.5's windmill and dashboard runs were never made. Every other
+twice its time. Kit v10 with a lint-and-format rule is live. Kit v8.5's windmill and dashboard runs
+were never made. Every other
 configuration is in [Flash-Next configurations side by side](#flash-next-configurations-side-by-side).
 
 **[Open the results viewer](https://mos-ks.github.io/qwen-benchmarking-dgx-spark/)**: Opus's page
@@ -140,6 +141,8 @@ v10 with `reasoning_effort: low` from the first request instead of `xhigh` (see 
   [real-repository cases](#feature-requests-in-real-repositories) it was faster on sqlglot (10.6 against
   19.5 min) and level on Hono; over all eight cases it took 91 minutes against 79. One run per case, so
   this is a direction, not a ranking; the shipped `xhigh` first turn stays.
+- **Kit v10 + lint rule** (see [real repositories](#feature-requests-in-real-repositories)): 1.0 on
+  `board-feature` in 12.7 min and on `splitter-feature` in 13.0 min, one run each.
 - **Run-to-run spread is large.** The same kit on the same case varies by up to 2x in time (v10 on
   splitter: 6.0 to 13.8 minutes), so one run per case cannot rank two configurations.
 - **On notes, v10 is faster than Opus.** In v8.5's first notes run, two shell commands ran to the 120 s
@@ -166,11 +169,11 @@ request's own tests, which the agent never sees, decide whether the feature work
 around the change checks nothing broke; and the agent must add tests of its own. Every change is
 published as a diff next to the upstream pull request's, in [`results/diffs/`](results/diffs/).
 
-| Case | Upstream PR | Opus 5.5 | kit v10 | kit v10, low thinking |
-|---|---|---|---|---|
-| [`sqlglot-alter-options`](https://github.com/tobymao/sqlglot/pull/8565): MySQL `ALTER TABLE` options between actions (parser, Python) | [+31 −13](results/diffs/upstream-pr/sqlglot-alter-options.diff) | 1.0 in 7.3 min, [+86 −6](results/diffs/opus-5-5/sqlglot-alter-options.diff) | 1.0 in 19.5 min (2.7x), [+56 −12](results/diffs/kit-v10/sqlglot-alter-options.diff) | 1.0 in 10.6 min (1.5x), [+51 −13](results/diffs/kit-v10-low-thinking/sqlglot-alter-options.diff) |
-| [`hono-jwt-realm`](https://github.com/honojs/hono/pull/5141): a `realm` option for the jwt and jwk middleware, with quote escaping (TypeScript) | [+137 −2](results/diffs/upstream-pr/hono-jwt-realm.diff) | 1.0 in 3.0 min, [+255 −2](results/diffs/opus-5-5/hono-jwt-realm.diff) | 1.0 in 4.1 min (1.4x), [+143 −2](results/diffs/kit-v10/hono-jwt-realm.diff) | 1.0 in 4.0 min (1.3x), [+91 −2](results/diffs/kit-v10-low-thinking/hono-jwt-realm.diff) |
-| [`hono-pretty-json-types`](https://github.com/honojs/hono/pull/5226): prettyJSON formats every JSON media type, and only those (TypeScript) | [+50 −1](results/diffs/upstream-pr/hono-pretty-json-types.diff) | 1.0 in 2.0 min, [+78 −1](results/diffs/opus-5-5/hono-pretty-json-types.diff) | 1.0 in 1.2 min (0.6x), [+50 −1](results/diffs/kit-v10/hono-pretty-json-types.diff), fails prettier | 1.0 in 1.9 min (1.0x), [+62 −1](results/diffs/kit-v10-low-thinking/hono-pretty-json-types.diff) |
+| Case | Upstream PR | Opus 5.5 | kit v10 | kit v10, low thinking | kit v10 + lint rule |
+|---|---|---|---|---|---|
+| [`sqlglot-alter-options`](https://github.com/tobymao/sqlglot/pull/8565): MySQL `ALTER TABLE` options between actions (parser, Python) | [+31 −13](results/diffs/upstream-pr/sqlglot-alter-options.diff) | 1.0 in 7.3 min, [+86 −6](results/diffs/opus-5-5/sqlglot-alter-options.diff) | 1.0 in 19.5 min (2.7x), [+56 −12](results/diffs/kit-v10/sqlglot-alter-options.diff) | 1.0 in 10.6 min (1.5x), [+51 −13](results/diffs/kit-v10-low-thinking/sqlglot-alter-options.diff) | 1.0 in 12.9 min (1.8x), [+51 −11](results/diffs/kit-v10-lint-rule/sqlglot-alter-options.diff) |
+| [`hono-jwt-realm`](https://github.com/honojs/hono/pull/5141): a `realm` option for the jwt and jwk middleware, with quote escaping (TypeScript) | [+137 −2](results/diffs/upstream-pr/hono-jwt-realm.diff) | 1.0 in 3.0 min, [+255 −2](results/diffs/opus-5-5/hono-jwt-realm.diff) | 1.0 in 4.1 min (1.4x), [+143 −2](results/diffs/kit-v10/hono-jwt-realm.diff) | 1.0 in 4.0 min (1.3x), [+91 −2](results/diffs/kit-v10-low-thinking/hono-jwt-realm.diff) | 1.0 in 4.8 min (1.6x), [+99 −2](results/diffs/kit-v10-lint-rule/hono-jwt-realm.diff) |
+| [`hono-pretty-json-types`](https://github.com/honojs/hono/pull/5226): prettyJSON formats every JSON media type, and only those (TypeScript) | [+50 −1](results/diffs/upstream-pr/hono-pretty-json-types.diff) | 1.0 in 2.0 min, [+78 −1](results/diffs/opus-5-5/hono-pretty-json-types.diff) | 1.0 in 1.2 min (0.6x), [+50 −1](results/diffs/kit-v10/hono-pretty-json-types.diff), fails prettier | 1.0 in 1.9 min (1.0x), [+62 −1](results/diffs/kit-v10-low-thinking/hono-pretty-json-types.diff) | 1.0 in 2.9 min (1.5x), [+54 −1](results/diffs/kit-v10-lint-rule/hono-pretty-json-types.diff) |
 
 Each case was checked on the base commit (feature tests fail, regression passes: 0.2) and with the
 upstream pull request applied (1.0). Raw data: [`results/data/realrepo_runs.json`](results/data/realrepo_runs.json).
@@ -193,9 +196,15 @@ upstream pull request applied (1.0). Raw data: [`results/data/realrepo_runs.json
 - **Time: one case over the budget.** Kit v10 needed 2.7 times Opus's time on sqlglot (19.5 against 7.3
   min) and was within 1.4 times on the Hono cases; the low-thinking arm stayed within 1.5 times on all
   three.
-- **Kit change from this: a lint-and-format rule.** `AGENTS.md` now says that in an existing repository
-  the `lint` and `format` scripts (or `make style`, or the pre-commit hooks) are part of the check even
-  when the test script skips them. The three cases are being rerun with it.
+- **Kit change from this: a lint-and-format rule, now live.** `AGENTS.md` now says that in an existing
+  repository the `lint` and `format` scripts (or `make style`, or the pre-commit hooks) are part of the
+  check even when the test script skips them. Rerun with it, kit v10 passed every hidden test and every
+  lint, format and type gate on all three cases, ran prettier and eslint on the prettyJSON change (none
+  before), put its helper above the doc comment instead of inside it, and stayed within twice Opus's
+  time on every case: 20.5 minutes for the three against Opus's 12.3 (1.7x), and 24.8 for v10 without
+  the rule. The sqlglot difference (12.9 against 19.5 min) is within v10's run-to-run spread. On
+  `board-feature` and `splitter-feature`, which have no separate lint script, the rule changed nothing
+  measurable: 1.0 in 12.7 and 13.0 min, inside the range of earlier v10 runs.
 
 Two hidden-test bugs were found and fixed on the way, and every run was rescored with the fixed checks:
 the pytest check of two cases used a `${env:...}` reference the runner did not expand (every agent
@@ -270,7 +279,8 @@ an ISO date where the README asks only for "the next watering date".
 | kit v8.4 | kit v8.3 plus a foam fix for cliffs |
 | kit v8.5 | kit v8.4 plus phase-split reasoning: the plugin sets `reasoning_effort` per request, `xhigh` for the first request after the brief, `medium` for the first after each critique, `low` otherwise |
 | kit v9 | kit v8.5 plus a `PLAN.md` step (requirements checklist, design, acceptance checks) and a check supervisor that runs the project's own checks when the agent stops and sends failures back |
-| kit v10 (live since 2026-10-11) | kit v8.5 plus speed changes: a thinking-token budget (8192 on the first turn, 4096 after), `xhigh` effort only on the first request (no switch after a critique, which re-prefilled the whole context), a bash guard (bracketed `pkill -f` patterns, foreground servers moved to the background with a log, background jobs detached from the tool's output pipe), a non-blocking mid-course look, and autonomous-mode rules in `AGENTS.md` (batch independent tool calls, scratch files in `.scratch/`, no plan files, fast test suites). A first v10 with the check supervisor and a fresh-context [`spec-review`](harness/tools/spec-review) on stop was parked: review found too many false requirements |
+| kit v10 (live 2026-10-11 to 2026-10-12) | kit v8.5 plus speed changes: a thinking-token budget (8192 on the first turn, 4096 after), `xhigh` effort only on the first request (no switch after a critique, which re-prefilled the whole context), a bash guard (bracketed `pkill -f` patterns, foreground servers moved to the background with a log, background jobs detached from the tool's output pipe), a non-blocking mid-course look, and autonomous-mode rules in `AGENTS.md` (batch independent tool calls, scratch files in `.scratch/`, no plan files, fast test suites). A first v10 with the check supervisor and a fresh-context [`spec-review`](harness/tools/spec-review) on stop was parked: review found too many false requirements |
+| kit v10 + lint rule (live since 2026-10-12) | kit v10 plus one `AGENTS.md` rule: in an existing repository, its `lint` and `format` scripts (or `make style`, or pre-commit hooks) are part of the check even when its test script skips them |
 
 Third-party skills used (not redistributed here; install from their repos):
 [obra/superpowers](https://github.com/obra/superpowers) (TDD, debugging, verification, plans),
@@ -415,8 +425,9 @@ Full numbers: [`results/data/critic_replay.md`](results/data/critic_replay.md).
   the four original cases (v8.5: 0.97 at 1.8 times). Low thinking from the first request: 0.93 at 1.5
   times, so not adopted.
 - Feature requests in three real repositories (sqlglot, Hono): every Qwen run passes the pull request's
-  hidden tests; one change fails the repository's formatter, which led to a lint-and-format rule in
-  `AGENTS.md` (rerun in progress).
+  hidden tests; one change failed the repository's formatter, which led to a lint-and-format rule in
+  `AGENTS.md`. With it, every change also passes the repositories' lint, format and type gates, at 1.7
+  times Opus's time over the three cases.
 - This repository is updated as runs finish.
 
 ## Reproduce
