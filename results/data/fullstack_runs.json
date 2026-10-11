@@ -364,5 +364,70 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
   "score": 1.0,
   "seconds": 766
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 541
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 0.9,
+  "seconds": 441,
+  "note": "pagination check failed: the server does not percent-decode query values, so a URL-encoded cursor (base64 padding sent as %3D) is rejected as invalid"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 791
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, serial",
+  "score": 1.0,
+  "seconds": 731
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking, serial",
+  "score": 1.0,
+  "seconds": 606
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking, serial",
+  "score": 1.0,
+  "seconds": 791
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking, serial",
+  "score": 0.7,
+  "seconds": 856,
+  "note": "browser check failed: after a reload the session check finishes after the password is typed and clears the field, so sign-in sends an empty password"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking, serial",
+  "score": 1.0,
+  "seconds": 1432
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking, serial",
+  "score": 1.0,
+  "seconds": 791
  }
 ]

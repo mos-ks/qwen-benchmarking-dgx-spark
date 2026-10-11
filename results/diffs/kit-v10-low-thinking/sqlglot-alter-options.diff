@@ -1,0 +1,101 @@
+diff --git a/sqlglot/parser.py b/sqlglot/parser.py
+index e218cb5..aea64bb 100644
+--- a/sqlglot/parser.py
++++ b/sqlglot/parser.py
+@@ -9457,20 +9457,26 @@ class Parser:
+ 
+         actions = ensure_list(parser(self) if parser else None)
+         if actions or options:
+-            # More actions of a different kind may follow, e.g. ADD COLUMN a INT, DROP COLUMN b.
+-            # The comma before them may have already been consumed by the previous parser
+-            while (
+-                self.ALTER_TABLE_MIXED_ACTIONS
+-                and (self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA)
+-                and not self._match_texts(self.PROPERTY_PARSERS, advance=False)
+-                and self._match_texts(self.ALTER_PARSERS)
++            # Dialects with mixed actions may interleave actions and table options in any
++            # order, e.g. ADD COLUMN a INT, AUTO_INCREMENT=5, DROP COLUMN b. The comma before
++            # a clause may have already been consumed by the previous parser.
++            while self.ALTER_TABLE_MIXED_ACTIONS and (
++                self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA
+             ):
+-                parser = self.ALTER_PARSERS[self._prev.text.upper()]
+-                parsed = ensure_list(self._try_parse(lambda: parser(self)))
+-                if not parsed or any(isinstance(action, exp.Command) for action in parsed):
+-                    return self._parse_as_command(start)
+-
+-                actions.extend(parsed)
++                if self._match_texts(self.PROPERTY_PARSERS, advance=False):
++                    if not (props := self._try_parse(self._parse_properties)):
++                        return self._parse_as_command(start)
++
++                    options.extend(props.expressions)
++                elif self._match_texts(self.ALTER_PARSERS):
++                    parser = self.ALTER_PARSERS[self._prev.text.upper()]
++                    parsed = ensure_list(self._try_parse(lambda: parser(self)))
++                    if not parsed or any(isinstance(action, exp.Command) for action in parsed):
++                        return self._parse_as_command(start)
++
++                    actions.extend(parsed)
++                else:
++                    break
+ 
+             not_valid = self._match_text_seq("NOT", "VALID")
+             if properties := self._try_parse(self._parse_properties):
+diff --git a/tests/dialects/test_mysql.py b/tests/dialects/test_mysql.py
+index 435f298..9fcdb86 100644
+--- a/tests/dialects/test_mysql.py
++++ b/tests/dialects/test_mysql.py
+@@ -3,6 +3,7 @@ import sys
+ 
+ from sqlglot import UnsupportedError, expressions as exp
+ from sqlglot.dialects.mysql import MySQL
++from sqlglot.parser import logger as parser_logger
+ from tests.dialects.test_dialect import Validator
+ 
+ 
+@@ -513,6 +514,30 @@ class TestMySQL(Validator):
+                 1,
+                 3,
+             ),
++            (
++                "ALTER TABLE t ADD c INT, AUTO_INCREMENT=5, ADD d INT",
++                "ALTER TABLE t ADD COLUMN c INT, ADD COLUMN d INT, AUTO_INCREMENT=5",
++                2,
++                1,
++            ),
++            (
++                "ALTER TABLE t ADD COLUMN a INT, ENGINE=InnoDB, DROP COLUMN b",
++                "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ENGINE=InnoDB",
++                2,
++                1,
++            ),
++            (
++                "ALTER TABLE t DROP INDEX i, COMMENT='hi', ADD COLUMN a INT",
++                "ALTER TABLE t DROP INDEX i, ADD COLUMN a INT, COMMENT='hi'",
++                2,
++                1,
++            ),
++            (
++                "ALTER TABLE t ADD COLUMN a INT, ALGORITHM=INPLACE, DROP COLUMN b, LOCK=EXCLUSIVE",
++                "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ALGORITHM=INPLACE, LOCK=EXCLUSIVE",
++                2,
++                2,
++            ),
+         ):
+             with self.subTest(sql):
+                 alter = self.validate_identity(sql, expected).assert_is(exp.Alter)
+@@ -524,6 +549,13 @@ class TestMySQL(Validator):
+             "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ADD COLUMN c INT",
+         ).assert_is(exp.Alter)
+ 
++        with self.assertLogs(parser_logger) as cm:
++            command = self.parse_one(
++                "ALTER TABLE t ADD COLUMN a INT, NOT_A_TABLE_OPTION=1, ADD COLUMN b INT"
++            )
++        command.assert_is(exp.Command)
++        self.assertTrue(any("unsupported syntax" in line for line in cm.output))
++
+     def test_column_key_constraint(self):
+         self.validate_identity(
+             "CREATE TABLE t1 (id INT KEY AUTO_INCREMENT)",

@@ -6,6 +6,7 @@ These rules apply in every project. A project's own AGENTS.md adds to them and w
 
 - Before you write code, find the project's check command: `npm run check`, `make check`, `uv run pytest`, `pnpm test`, or what README/package.json/pyproject.toml defines. If there is none, propose one and add it first: lint + type check + tests in a single command.
 - After every change, run the check command and read its output.
+- In an existing repository, its lint and format commands are part of the check even when its test script skips them: run the `lint` and `format` scripts in package.json, `make style` or `make lint`, or the pre-commit hooks, on the files you changed, and fix what they report.
 - Never say a task is done, working, fixed or verified unless the check command passed in this session. Paste the last lines of its output in your final message.
 - If a check fails, say what is broken. Do not describe failing work as complete.
 - Bundling, exporting or compiling is not running. For an app, start it or render it in a test and read the output.

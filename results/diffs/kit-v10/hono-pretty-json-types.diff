@@ -1,0 +1,78 @@
+diff --git a/src/middleware/pretty-json/index.test.ts b/src/middleware/pretty-json/index.test.ts
+index 598f68f..45379f3 100644
+--- a/src/middleware/pretty-json/index.test.ts
++++ b/src/middleware/pretty-json/index.test.ts
+@@ -56,6 +56,47 @@ describe('JSON pretty by Middleware', () => {
+     expect(nonPrettyText).toBe('{"message":"Hono!"}')
+   })
+ 
++  it('Should return pretty JSON output for structured-syntax suffix JSON types with parameters', async () => {
++    const contentTypes = [
++      'application/problem+json; charset=utf-8',
++      'application/vnd.api+json;charset=utf-8',
++      'application/ld+json',
++      'APPLICATION/PROBLEM+JSON',
++    ]
++    for (const contentType of contentTypes) {
++      const app = new Hono()
++      app.use('*', prettyJSON())
++      app.get('/', (c) =>
++        new Response(JSON.stringify({ message: 'Hono!' }), {
++          headers: { 'Content-Type': contentType },
++        })
++      )
++
++      const res = await app.request('http://localhost/?pretty')
++      expect(res.status).toBe(200)
++      expect(await res.text()).toBe(`{
++  "message": "Hono!"
++}`)
++    }
++  })
++
++  it('Should not pretty JSON output for types that merely start with application/json', async () => {
++    const contentTypes = ['application/json-seq', 'application/json-patch+jsonx', 'application/xml']
++    for (const contentType of contentTypes) {
++      const app = new Hono()
++      app.use('*', prettyJSON())
++      app.get('/', (c) =>
++        new Response(JSON.stringify({ message: 'Hono!' }), {
++          headers: { 'Content-Type': contentType },
++        })
++      )
++
++      const res = await app.request('http://localhost/?pretty')
++      expect(res.status).toBe(200)
++      expect(await res.text()).toBe('{"message":"Hono!"}')
++    }
++  })
++
+   it('Should force pretty JSON output when force option is true', async () => {
+     const app = new Hono()
+     app.use('*', prettyJSON({ force: true }))
+diff --git a/src/middleware/pretty-json/index.ts b/src/middleware/pretty-json/index.ts
+index 785e4a9..db7160a 100644
+--- a/src/middleware/pretty-json/index.ts
++++ b/src/middleware/pretty-json/index.ts
+@@ -43,12 +43,20 @@ interface PrettyOptions {
+  * })
+  * ```
+  */
++const isJsonMediaType = (contentType: string | null): boolean => {
++  if (!contentType) {
++    return false
++  }
++  const mediaType = contentType.split(';')[0]?.trim().toLowerCase() ?? ''
++  return mediaType === 'application/json' || /^application\/[a-z0-9][a-z0-9!#$&^_.+-]*\+json$/.test(mediaType)
++}
++
+ export const prettyJSON = (options?: PrettyOptions): MiddlewareHandler => {
+   const targetQuery = options?.query ?? 'pretty'
+   return async function prettyJSON(c, next) {
+     const pretty = options?.force || c.req.query(targetQuery) || c.req.query(targetQuery) === ''
+     await next()
+-    if (pretty && c.res.headers.get('Content-Type')?.startsWith('application/json')) {
++    if (pretty && isJsonMediaType(c.res.headers.get('Content-Type'))) {
+       const obj = await c.res.json()
+       c.res = new Response(JSON.stringify(obj, null, options?.space ?? 2), c.res)
+     }
