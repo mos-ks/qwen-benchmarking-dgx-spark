@@ -94,3 +94,109 @@
       - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", hono-5226, owntests]
         must_exit: 0
         weight: 1
+
+- id: attrs-ne-validator
+  input: |
+    This is the attrs repository (Python classes without boilerplate). Test dependencies are installed in
+    `.venv`, which imports the package from `src/`; run tests with
+    `.venv/bin/python -m pytest tests/test_validators.py`.
+
+    Feature request: `attrs.validators` has `lt`, `le`, `ge` and `gt` for numeric bounds. Add `ne(val)`, a
+    validator that raises `ValueError` when the attribute is set to a value equal to `val`, so that
+
+        attrs.field(validator=attrs.validators.ne(0))
+
+    accepts any int except zero. Implement it the way `lt`, `le`, `ge` and `gt` are implemented, so it
+    exposes the same attributes and the same kind of repr, export it like them, add it to the type stubs,
+    and document it in the API docs. Add tests.
+  tags: [coding, real-repo, python, library, feature]
+  vars:
+    repo: attrs-1571
+  expect:
+    workspace_commands:
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", attrs-1571, feature]
+        must_exit: 0
+        weight: 3
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", attrs-1571, regression]
+        must_exit: 0
+        weight: 1
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", attrs-1571, owntests]
+        must_exit: 0
+        weight: 1
+
+- id: click-envvar-hint
+  input: |
+    This is the Click repository (a Python CLI toolkit). Test dependencies are installed in `.venv`, which
+    imports the package from `src/`; run tests with `.venv/bin/python -m pytest tests/test_options.py`.
+
+    Bug report: with `show_envvar=True`, an option's environment variable is rendered badly in two places.
+
+    1. The hint in error messages such as `Error: Missing option '--units' (env var: 'UNITS').` When
+       `envvar` is a list or tuple of names, the hint shows the Python repr of the sequence:
+       `(env var: '['WEATHER_UNITS', 'UNITS']')`. It must name each variable in single quotes, separated
+       by a comma and a space: `(env var: 'WEATHER_UNITS', 'UNITS')`. A single string stays
+       `(env var: 'UNITS')`.
+    2. An empty `envvar` (`""` or `[]`) shows `(env var: '')` or `(env var: '[]')` in error messages and
+       `[env var: ]` on the help screen. An empty `envvar` must behave exactly like no `envvar` at all in
+       both places, including using the automatic variable name when the context has an
+       `auto_envvar_prefix`.
+
+    Add tests and an entry in CHANGES.md.
+  tags: [coding, real-repo, python, cli, bugfix]
+  vars:
+    repo: click-3884
+  expect:
+    workspace_commands:
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", click-3884, feature]
+        must_exit: 0
+        weight: 3
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", click-3884, regression]
+        must_exit: 0
+        weight: 1
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", click-3884, owntests]
+        must_exit: 0
+        weight: 1
+
+- id: zod-size-bounds
+  input: |
+    This is the Zod repository (TypeScript schema validation), a monorepo; the library is in
+    `packages/zod`. Dependencies are installed with bun: `nub` is not available and Node is 22, not 24.
+    Run tests from the repository root with
+
+        NODE_OPTIONS=--experimental-require-module npx vitest run --project zod --project compile-mode <path>
+
+    for example `packages/zod/src/v4/classic/tests/array.test.ts`. The `zod` project runs the tests with
+    type checks; `compile-mode` reruns them through the compiled parser. The repository's AGENTS.md
+    describes its conventions.
+
+    Bug report: `.max()`, `.length()` and `.size()` on arrays, sets and maps run only after every element
+    has been parsed, so they bound nothing: `z.array(z.string().uuid()).max(100)` given
+    `Array(1_000_000).fill(0)` builds 1,000,001 issues in about 450 ms before it reports `too_big`.
+
+    Make an oversized array, set or map fail its upper size bound before any element is parsed:
+
+    - the result is only the size issue (`too_big` with its usual fields, its custom message, and the
+      container's path when it is nested), with no element issues;
+    - no element schema, and no later check on the container such as `.refine()`, runs on that input;
+    - only the size checks that come before every other check on the container take part, because an
+      earlier check such as `.overwrite()` may change the value first;
+    - inputs of the wrong type still fail with `invalid_type` as today, and containers without an upper
+      bound behave exactly as before;
+    - the compiled parser (compile-mode) must agree with the runtime parser.
+
+    Add tests.
+  tags: [coding, real-repo, typescript, library, performance, bugfix]
+  vars:
+    repo: zod-6652
+    links: [node_modules/*, packages/bench/node_modules/*, packages/docs/node_modules/*, packages/integration/node_modules/*, packages/mini/node_modules/*, packages/resolution/node_modules/*, packages/treeshake/node_modules/*, packages/tsc/node_modules/*]
+  expect:
+    workspace_commands:
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", zod-6652, feature]
+        must_exit: 0
+        weight: 3
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", zod-6652, regression]
+        must_exit: 0
+        weight: 1
+      - run: [python3, -I, "hidden-tests/realrepo_hidden_test.py", zod-6652, owntests]
+        must_exit: 0
+        weight: 1

@@ -110,9 +110,20 @@ def prepare_case(case: dict, out: Path) -> Path:
         shutil.copytree(src, ws, symlinks=True, ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
         links = case["vars"].get("links", [])
         for rel in links:
-            (ws / rel).symlink_to(src / rel)
+            if rel.endswith("/*"):
+                # One link per entry instead of one for the folder: a relative link inside it, such as
+                # a monorepo's node_modules/zod -> ../packages/zod, must resolve in this workspace, not
+                # in the prepared checkout the folder lives in.
+                folder = rel.removesuffix("/*")
+                (ws / folder).mkdir(parents=True, exist_ok=True)
+                for entry in (src / folder).iterdir():
+                    target = os.readlink(entry) if entry.is_symlink() else None
+                    keep_relative = target is not None and not os.path.isabs(target)
+                    (ws / folder / entry.name).symlink_to(target if keep_relative else entry)
+            else:
+                (ws / rel).symlink_to(src / rel)
         with open(ws / ".git" / "info" / "exclude", "a") as exclude:
-            exclude.writelines(f"/{rel}\n" for rel in links)
+            exclude.writelines(f"/{rel.removesuffix('/*')}\n" for rel in links)
     elif scaffold:
         shutil.copytree(
             SUITE / "scaffolds" / scaffold, ws, ignore=shutil.ignore_patterns("node_modules", "__pycache__")

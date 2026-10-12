@@ -1,0 +1,104 @@
+diff --git a/src/middleware/pretty-json/index.test.ts b/src/middleware/pretty-json/index.test.ts
+index 598f68f..8c9ffe6 100644
+--- a/src/middleware/pretty-json/index.test.ts
++++ b/src/middleware/pretty-json/index.test.ts
+@@ -56,6 +56,69 @@ describe('JSON pretty by Middleware', () => {
+     expect(nonPrettyText).toBe('{"message":"Hono!"}')
+   })
+ 
++  it.each([
++    ['application/problem+json', 'application/problem+json; charset=utf-8'],
++    ['application/vnd.api+json', 'application/vnd.api+json; charset=utf-8'],
++    ['application/ld+json', 'application/ld+json; charset=utf-8'],
++  ])('Should pretty JSON output for %s content type', async (contentType, _withCharset) => {
++    const app = new Hono()
++    app.use('*', prettyJSON())
++    app.get('/', (c) => {
++      return c.body('{"message":"Hono!"}', 200, {
++        'Content-Type': contentType,
++      })
++    })
++    app.get('/charset', (c) => {
++      return c.body('{"message":"Hono!"}', 200, {
++        'Content-Type': _withCharset,
++      })
++    })
++
++    const res = await app.request('http://localhost/?pretty')
++    expect(await res.text()).toBe(`{
++  "message": "Hono!"
++}`)
++
++    const resWithCharset = await app.request('http://localhost/charset?pretty')
++    expect(await resWithCharset.text()).toBe(`{
++  "message": "Hono!"
++}`)
++  })
++
++  it('Should pretty JSON output for content type with uppercase +JSON suffix', async () => {
++    const app = new Hono()
++    app.use('*', prettyJSON())
++    app.get('/', (c) => {
++      return c.body('{"message":"Hono!"}', 200, {
++        'Content-Type': 'application/problem+JSON',
++      })
++    })
++
++    const res = await app.request('http://localhost/?pretty')
++    expect(await res.text()).toBe(`{
++  "message": "Hono!"
++}`)
++  })
++
++  it.each([
++    ['application/json-seq', '{"message":"Hono!"}'],
++    ['application/json-patch', '{"message":"Hono!"}'],
++    ['application/xml', '<?xml version="1.0"?><message>Hono!</message>'],
++    ['text/plain', 'Hono!'],
++    ['text/json', '{"message":"Hono!"}'],
++  ])('Should not pretty %s content type', async (contentType, body) => {
++    const app = new Hono()
++    app.use('*', prettyJSON())
++    app.get('/', (c) => {
++      return c.body(body, 200, {
++        'Content-Type': contentType,
++      })
++    })
++
++    const res = await app.request('http://localhost/?pretty')
++    expect(await res.text()).toBe(body)
++  })
++
+   it('Should force pretty JSON output when force option is true', async () => {
+     const app = new Hono()
+     app.use('*', prettyJSON({ force: true }))
+diff --git a/src/middleware/pretty-json/index.ts b/src/middleware/pretty-json/index.ts
+index 785e4a9..73d69f4 100644
+--- a/src/middleware/pretty-json/index.ts
++++ b/src/middleware/pretty-json/index.ts
+@@ -5,6 +5,16 @@
+ 
+ import type { MiddlewareHandler } from '../../types'
+ 
++const JSON_MEDIA_TYPE_RE = /^application\/(?:json|[a-z0-9][a-z0-9!#$&^_.+-]*\+json)$/
++
++const isJsonContentType = (contentType: string | null): boolean => {
++  if (!contentType) {
++    return false
++  }
++  const mimeType = contentType.split(';')[0].trim().toLowerCase()
++  return JSON_MEDIA_TYPE_RE.test(mimeType)
++}
++
+ interface PrettyOptions {
+   /**
+    * Number of spaces for indentation.
+@@ -48,7 +58,7 @@ export const prettyJSON = (options?: PrettyOptions): MiddlewareHandler => {
+   return async function prettyJSON(c, next) {
+     const pretty = options?.force || c.req.query(targetQuery) || c.req.query(targetQuery) === ''
+     await next()
+-    if (pretty && c.res.headers.get('Content-Type')?.startsWith('application/json')) {
++    if (pretty && isJsonContentType(c.res.headers.get('Content-Type'))) {
+       const obj = await c.res.json()
+       c.res = new Response(JSON.stringify(obj, null, options?.space ?? 2), c.res)
+     }

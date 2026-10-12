@@ -41,8 +41,8 @@ is judged as one, not as the best run any version ever produced on each brief.
 Visual goal, lowered from 8.5 to 8.0 on 2026-10-11: reached by kit v8.1, which scored 8.0 on the
 bonsai (on its second run) and on the lighthouse. The work has since moved to what the agent is for:
 [full-stack coding](#full-stack-coding-hidden-tests) and
-[feature requests in real repositories](#feature-requests-in-real-repositories), matching Opus within
-twice its time. Kit v10 with a lint-and-format rule is live. Kit v8.5's windmill and dashboard runs
+[feature requests in real repositories](#feature-requests-in-real-repositories), matching Opus on every
+hidden test within twice its total time. Kit v10 with a lint-and-format rule is live. Kit v8.5's windmill and dashboard runs
 were never made. Every other
 configuration is in [Flash-Next configurations side by side](#flash-next-configurations-side-by-side).
 
@@ -167,50 +167,83 @@ Each agent gets a real open-source repository at the commit before a merged pull
 June 2026, past the models' training data) and a feature request written from the pull request. The pull
 request's own tests, which the agent never sees, decide whether the feature works; the wider test suite
 around the change checks nothing broke; and the agent must add tests of its own. Every change is
-published as a diff next to the upstream pull request's, in [`results/diffs/`](results/diffs/).
+published as a diff next to the upstream pull request's, in [`results/diffs/`](results/diffs/). Opus ran
+as a Claude Code subagent with the same brief; the Qwen arms ran in OpenCode on the Spark, one session at
+a time.
 
-| Case | Upstream PR | Opus 5.5 | kit v10 | kit v10, low thinking | kit v10 + lint rule |
-|---|---|---|---|---|---|
-| [`sqlglot-alter-options`](https://github.com/tobymao/sqlglot/pull/8565): MySQL `ALTER TABLE` options between actions (parser, Python) | [+31 −13](results/diffs/upstream-pr/sqlglot-alter-options.diff) | 1.0 in 7.3 min, [+86 −6](results/diffs/opus-5-5/sqlglot-alter-options.diff) | 1.0 in 19.5 min (2.7x), [+56 −12](results/diffs/kit-v10/sqlglot-alter-options.diff) | 1.0 in 10.6 min (1.5x), [+51 −13](results/diffs/kit-v10-low-thinking/sqlglot-alter-options.diff) | 1.0 in 12.9 min (1.8x), [+51 −11](results/diffs/kit-v10-lint-rule/sqlglot-alter-options.diff) |
-| [`hono-jwt-realm`](https://github.com/honojs/hono/pull/5141): a `realm` option for the jwt and jwk middleware, with quote escaping (TypeScript) | [+137 −2](results/diffs/upstream-pr/hono-jwt-realm.diff) | 1.0 in 3.0 min, [+255 −2](results/diffs/opus-5-5/hono-jwt-realm.diff) | 1.0 in 4.1 min (1.4x), [+143 −2](results/diffs/kit-v10/hono-jwt-realm.diff) | 1.0 in 4.0 min (1.3x), [+91 −2](results/diffs/kit-v10-low-thinking/hono-jwt-realm.diff) | 1.0 in 4.8 min (1.6x), [+99 −2](results/diffs/kit-v10-lint-rule/hono-jwt-realm.diff) |
-| [`hono-pretty-json-types`](https://github.com/honojs/hono/pull/5226): prettyJSON formats every JSON media type, and only those (TypeScript) | [+50 −1](results/diffs/upstream-pr/hono-pretty-json-types.diff) | 1.0 in 2.0 min, [+78 −1](results/diffs/opus-5-5/hono-pretty-json-types.diff) | 1.0 in 1.2 min (0.6x), [+50 −1](results/diffs/kit-v10/hono-pretty-json-types.diff), fails prettier | 1.0 in 1.9 min (1.0x), [+62 −1](results/diffs/kit-v10-low-thinking/hono-pretty-json-types.diff) | 1.0 in 2.9 min (1.5x), [+54 −1](results/diffs/kit-v10-lint-rule/hono-pretty-json-types.diff) |
+| Case | Upstream PR | Opus 5.5 | kit v10 | kit v10, low thinking | kit v10 + lint rule (live), run 1 | run 2 |
+|---|---|---|---|---|---|---|
+| [`sqlglot-alter-options`](https://github.com/tobymao/sqlglot/pull/8565): MySQL `ALTER TABLE` options between actions (parser, Python) | [+31 −13](results/diffs/upstream-pr/sqlglot-alter-options.diff) | 1.0 in 7.3 min, [+86 −6](results/diffs/opus-5-5/sqlglot-alter-options.diff) | 1.0 in 19.5 min (2.7x), [+56 −12](results/diffs/kit-v10/sqlglot-alter-options.diff) | 1.0 in 10.6 min (1.5x), [+51 −13](results/diffs/kit-v10-low-thinking/sqlglot-alter-options.diff) | 1.0 in 12.8 min (1.8x), [+51 −11](results/diffs/kit-v10-lint-rule/sqlglot-alter-options.diff) | 1.0 in 9.5 min (1.3x), [+42 −7](results/diffs/kit-v10-lint-rule-run-2/sqlglot-alter-options.diff) |
+| [`hono-jwt-realm`](https://github.com/honojs/hono/pull/5141): a `realm` option for the jwt and jwk middleware, with quote escaping (TypeScript) | [+137 −2](results/diffs/upstream-pr/hono-jwt-realm.diff) | 1.0 in 3.0 min, [+255 −2](results/diffs/opus-5-5/hono-jwt-realm.diff) | 1.0 in 4.1 min (1.4x), [+143 −2](results/diffs/kit-v10/hono-jwt-realm.diff) | 1.0 in 4.0 min (1.3x), [+91 −2](results/diffs/kit-v10-low-thinking/hono-jwt-realm.diff) | 1.0 in 4.8 min (1.6x), [+99 −2](results/diffs/kit-v10-lint-rule/hono-jwt-realm.diff) | 1.0 in 5.7 min (1.9x), [+135 −2](results/diffs/kit-v10-lint-rule-run-2/hono-jwt-realm.diff) |
+| [`hono-pretty-json-types`](https://github.com/honojs/hono/pull/5226): prettyJSON formats every JSON media type, and only those (TypeScript) | [+50 −1](results/diffs/upstream-pr/hono-pretty-json-types.diff) | 1.0 in 2.0 min, [+78 −1](results/diffs/opus-5-5/hono-pretty-json-types.diff) | 1.0 in 1.2 min (0.6x), [+50 −1](results/diffs/kit-v10/hono-pretty-json-types.diff), fails prettier | 1.0 in 1.9 min (1.0x), [+62 −1](results/diffs/kit-v10-low-thinking/hono-pretty-json-types.diff) | 1.0 in 2.9 min (1.5x), [+54 −1](results/diffs/kit-v10-lint-rule/hono-pretty-json-types.diff) | 1.0 in 1.8 min (0.9x), [+74 −1](results/diffs/kit-v10-lint-rule-run-2/hono-pretty-json-types.diff) |
+| [`attrs-ne-validator`](https://github.com/python-attrs/attrs/pull/1571): an `ne()` validator like `lt`, `le`, `ge` and `gt` (Python) | [+52 −13](results/diffs/upstream-pr/attrs-ne-validator.diff) | 1.0 in 1.9 min, [+81 −5](results/diffs/opus-5-5/attrs-ne-validator.diff) | – | – | 1.0 in 6.2 min (3.2x), [+111 −0](results/diffs/kit-v10-lint-rule/attrs-ne-validator.diff) | 1.0 in 8.1 min (4.2x), [+125 −0](results/diffs/kit-v10-lint-rule-run-2/attrs-ne-validator.diff) |
+| [`click-envvar-hint`](https://github.com/pallets/click/pull/3884): env var hints for sequences, and an empty `envvar` treated like none (Python) | [+54 −10](results/diffs/upstream-pr/click-envvar-hint.diff) | 1.0 in 1.9 min, [+151 −4](results/diffs/opus-5-5/click-envvar-hint.diff) | – | – | 1.0 in 3.7 min (1.9x), [+139 −16](results/diffs/kit-v10-lint-rule/click-envvar-hint.diff) | 1.0 in 4.2 min (2.2x), [+156 −17](results/diffs/kit-v10-lint-rule-run-2/click-envvar-hint.diff) |
+| [`zod-size-bounds`](https://github.com/colinhacks/zod/pull/6652): array, set and map size bounds fail before any element is parsed, in the runtime and the compiled parser (TypeScript monorepo) | [+93 −0](results/diffs/upstream-pr/zod-size-bounds.diff) | 1.0 in 30.6 min, [+244 −4](results/diffs/opus-5-5/zod-size-bounds.diff) | – | – | 1.0 in 45.0 min (1.5x, stopped by the 45-minute limit), [+477 −0](results/diffs/kit-v10-lint-rule/zod-size-bounds.diff) | 1.0 in 25.4 min (0.8x), [+310 −0](results/diffs/kit-v10-lint-rule-run-2/zod-size-bounds.diff) |
 
-Each case was checked on the base commit (feature tests fail, regression passes: 0.2) and with the
-upstream pull request applied (1.0). Raw data: [`results/data/realrepo_runs.json`](results/data/realrepo_runs.json).
+Every change in the table except kit v10's prettyJSON passes the repository's own lint, format and type
+gates on the files it touched. Each case was checked on the base commit (feature tests fail, regression
+passes: 0.2) and with the upstream pull request applied (1.0). Raw data, with a note per run where one is
+due: [`results/data/realrepo_runs.json`](results/data/realrepo_runs.json). The last three cases were added
+after the lint rule went live, so only Opus and the live kit ran them.
 
-- **Every agent delivers a working feature, and the Qwen changes read like the upstream ones.** On all
-  three cases both Qwen arms pass the pull request's hidden tests, the wider suite and their own tests.
-  In sqlglot all three agents restructure the same `ALTER TABLE` loop the way upstream did (actions and
-  table options alternate until neither parses); in Hono the jwt and jwk middleware changes are close to
-  line-for-line the upstream ones. Opus differs in scope: it limits options-between-actions to dialects
-  without a required action (MySQL, Doris, StarRocks, where upstream allows it for every mixed-action
-  dialect), escapes backslashes as well as quotes in the realm (RFC 7230 quoted-string), and makes the
-  largest changes, mostly tests (+255 lines on the jwt case against upstream's +137 and Qwen's +91 to
-  +143).
-- **The tests do not check the repository's own lint and format gates, so these were run separately**
-  on the files each agent changed (ruff for sqlglot, counting only findings the base commit does not
-  already have; eslint, prettier and `tsc -p tsconfig.spec.json` for Hono). Opus and the low-thinking arm
-  pass all three cases. Kit v10's prettyJSON change fails prettier on both files: it finished in 70 s
-  without running the repository's `format` script, which its `test` script does not call. Its helper
-  also sits between `prettyJSON`'s doc comment and the function, so the comment now documents the helper.
-- **Time: one case over the budget.** Kit v10 needed 2.7 times Opus's time on sqlglot (19.5 against 7.3
-  min) and was within 1.4 times on the Hono cases; the low-thinking arm stayed within 1.5 times on all
-  three.
+- **Every agent delivers a working feature, on all six cases and both runs.** Each change passes the pull
+  request's hidden tests, the wider suite and the agent's own tests. In sqlglot all agents restructure the
+  same `ALTER TABLE` loop the way upstream did (actions and table options alternate until neither parses);
+  in Hono the jwt and jwk changes are close to line-for-line upstream; in attrs Opus's and both Qwen runs'
+  `ne()` match upstream's, word for word in places. Opus differs in scope on the first
+  three: it limits options-between-actions to dialects without a required action (MySQL, Doris,
+  StarRocks), escapes backslashes as well as quotes in the realm (RFC 7230 quoted-string), and writes the
+  most tests.
+- **Where Qwen's changes differ from upstream, read the diff.** Probed directly:
+  - Click: both Qwen runs move the env var lookup into one helper used by the help screen and the error
+    message. That also changes error messages for options with no `envvar` under `auto_envvar_prefix`:
+    `Missing option '--units' (env var: 'APP_UNITS').`, where upstream and Opus leave
+    `Missing option '--units'.` The request did not ask for it, and a project asserting its error text
+    would see the change.
+  - Zod: run 1 behaves exactly like upstream on decode, encode and combined min and max bounds. Run 2 and
+    Opus also apply the early size check when encoding (an oversized array with a bad element reports
+    `too_big`; upstream reports the element's `invalid_type`).
+  - Changelogs: run 1 on attrs named its entry `1600.change.md` after a pull request number it made up
+    ("Use a plausible issue number"), and run 2 on Click cites issue 3870, which appears nowhere in the
+    repository, the brief or its tool output. Opus left the attrs entry out because it had no number.
+  - Size: Qwen writes more tests than upstream and Opus (Zod: +385 and +244 test lines against
+    upstream's +40 and Opus's +180).
+- **The tests do not run the repository's lint and format gates, so these ran separately** on the files
+  each agent changed: ruff for sqlglot, attrs and Click (counting only findings the base commit does not
+  already have), eslint, prettier and `tsc -p tsconfig.spec.json` for Hono, and biome plus the
+  stacked-comment check for Zod. Kit v10's prettyJSON change failed prettier: it finished in 70 s without
+  running the repository's `format` script, which its `test` script does not call. Its helper also sat
+  between `prettyJSON`'s doc comment and the function.
 - **Kit change from this: a lint-and-format rule, now live.** `AGENTS.md` now says that in an existing
   repository the `lint` and `format` scripts (or `make style`, or the pre-commit hooks) are part of the
-  check even when the test script skips them. Rerun with it, kit v10 passed every hidden test and every
-  lint, format and type gate on all three cases, ran prettier and eslint on the prettyJSON change (none
-  before), put its helper above the doc comment instead of inside it, and stayed within twice Opus's
-  time on every case: 20.5 minutes for the three against Opus's 12.3 (1.7x), and 24.8 for v10 without
-  the rule. The sqlglot difference (12.9 against 19.5 min) is within v10's run-to-run spread. On
-  `board-feature` and `splitter-feature`, which have no separate lint script, the rule changed nothing
-  measurable: 1.0 in 12.7 and 13.0 min, inside the range of earlier v10 runs.
+  check even when the test script skips them. Every real-repository run since passes every gate.
+- **Time: within twice Opus's total, not on every case.** Over the six cases the live kit took 75.4 and
+  54.7 minutes against Opus's 46.7 (1.6x and 1.2x). It is over 2x on attrs (3.2x and 4.2x) and on one
+  Click run (2.2x): Opus finished those in under two minutes, and the Qwen runs took 3.7 to 8.1, with run 2 on
+  attrs spending part of it installing attrs' mypy group and running its type tests. On Zod, the largest
+  case, run 2 was faster than Opus (25.4 against 30.6 min). Run 1 was stopped by the 45-minute limit while
+  benchmarking an optimisation, with its change already complete; Zod's `AGENTS.md` asks for bundle-size,
+  memory and speed measurements, which took most of Opus's time too. Run-to-run spread is wide: sqlglot
+  9.5 and 12.8 min, Zod 25.4 and 45.0.
 
-Two hidden-test bugs were found and fixed on the way, and every run was rescored with the fixed checks:
-the pytest check of two cases used a `${env:...}` reference the runner did not expand (every agent
-failed it), and the plant app's UI check picked the innermost element containing the plant's name,
-which in a valid `<li><div>Basil</div><button>Water</button></li>` layout holds no button, and expected
-an ISO date where the README asks only for "the next watering date".
+Three hidden-test problems were found and fixed on the way, and every affected run was rescored with the
+fixed checks:
+- The pytest check of two full-stack cases used a `${env:...}` reference the runner did not expand, so
+  every agent failed it.
+- The plant app's UI check picked the innermost element containing the plant's name. In a valid
+  `<li><div>Basil</div><button>Water</button></li>` layout that element holds no button. The check also
+  expected an ISO date where the README asks only for "the next watering date".
+- The attrs regression check ran pytest with whatever plugins the workspace had. Run 2 installed attrs'
+  own mypy group, which brought pytest-mypy-plugins and 87 YAML type tests that need mypy on `PATH`, so
+  it first scored 0.8. The check now leaves that plugin out for every arm, keeping the base commit's test
+  set. With mypy on `PATH`, the 87 tests pass on its change.
+
+The Zod workspaces first shared the original checkout's `node_modules`, where `zod` is a link back to the
+package. In that setup the compile-mode tests imported the shared checkout's source, not the agent's. Each
+workspace now gets its own `node_modules` folder with one link per entry, so `zod` resolves inside the
+workspace; the reference and every run were checked after the fix. Opus's Zod brief predates it: it asked
+only that compile-mode's existing tests keep passing, not that the compiled parser agree, and Opus changed
+the compiler anyway. For its measurements Opus downloaded esbuild into a folder outside its workspace.
 
 ## What moved the needle
 
@@ -424,10 +457,11 @@ Full numbers: [`results/data/critic_replay.md`](results/data/critic_replay.md).
 - Kit v10 on the full-stack suite, one session at a time: 0.96 mean score at 1.3 times Opus's time over
   the four original cases (v8.5: 0.97 at 1.8 times). Low thinking from the first request: 0.93 at 1.5
   times, so not adopted.
-- Feature requests in three real repositories (sqlglot, Hono): every Qwen run passes the pull request's
-  hidden tests; one change failed the repository's formatter, which led to a lint-and-format rule in
-  `AGENTS.md`. With it, every change also passes the repositories' lint, format and type gates, at 1.7
-  times Opus's time over the three cases.
+- Feature requests in six real repositories (sqlglot, Hono, attrs, Click, Zod): every Qwen run passes
+  the pull request's hidden tests. One change failed the repository's formatter, which led to a
+  lint-and-format rule in `AGENTS.md`. With it, every change also passes the repositories' lint, format
+  and type gates. Over the six cases the live kit took 1.6 and 1.2 times Opus's time in two runs, and
+  more than twice Opus's time on the two smallest cases.
 - This repository is updated as runs finish.
 
 ## Reproduce

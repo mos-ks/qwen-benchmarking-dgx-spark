@@ -72,6 +72,21 @@
   }
  },
  {
+  "case": "sqlglot-alter-options",
+  "pr": "https://github.com/tobymao/sqlglot/pull/8565",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 571,
+  "files": 2,
+  "added": 42,
+  "removed": 7,
+  "diff": "results/diffs/kit-v10-lint-rule-run-2/sqlglot-alter-options.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
   "case": "hono-jwt-realm",
   "pr": "https://github.com/honojs/hono/pull/5141",
   "arm": "Upstream pull request",
@@ -138,6 +153,21 @@
   "added": 99,
   "removed": 2,
   "diff": "results/diffs/kit-v10-lint-rule/hono-jwt-realm.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
+  "case": "hono-jwt-realm",
+  "pr": "https://github.com/honojs/hono/pull/5141",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 340,
+  "files": 4,
+  "added": 135,
+  "removed": 2,
+  "diff": "results/diffs/kit-v10-lint-rule-run-2/hono-jwt-realm.diff",
   "gates": {
    "ok": true,
    "failed": []
@@ -216,5 +246,199 @@
    "ok": true,
    "failed": []
   }
+ },
+ {
+  "case": "hono-pretty-json-types",
+  "pr": "https://github.com/honojs/hono/pull/5226",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 110,
+  "files": 2,
+  "added": 74,
+  "removed": 1,
+  "diff": "results/diffs/kit-v10-lint-rule-run-2/hono-pretty-json-types.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
+  "case": "attrs-ne-validator",
+  "pr": "https://github.com/python-attrs/attrs/pull/1571",
+  "arm": "Upstream pull request",
+  "score": 1.0,
+  "seconds": null,
+  "files": 5,
+  "added": 52,
+  "removed": 13,
+  "diff": "results/diffs/upstream-pr/attrs-ne-validator.diff",
+  "gates": null
+ },
+ {
+  "case": "attrs-ne-validator",
+  "pr": "https://github.com/python-attrs/attrs/pull/1571",
+  "arm": "Opus 5.5 (Claude Code subagent)",
+  "score": 1.0,
+  "seconds": 115,
+  "files": 5,
+  "added": 81,
+  "removed": 5,
+  "diff": "results/diffs/opus-5-5/attrs-ne-validator.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "no changelog.d entry: the repository names those files after the pull request number, which it did not have"
+ },
+ {
+  "case": "attrs-ne-validator",
+  "pr": "https://github.com/python-attrs/attrs/pull/1571",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 371,
+  "files": 5,
+  "added": 111,
+  "removed": 0,
+  "diff": "results/diffs/kit-v10-lint-rule/attrs-ne-validator.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "its changelog entry is named 1600.change.md, a pull request number it made up (\"Use a plausible issue number\")"
+ },
+ {
+  "case": "attrs-ne-validator",
+  "pr": "https://github.com/python-attrs/attrs/pull/1571",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 486,
+  "files": 4,
+  "added": 125,
+  "removed": 0,
+  "diff": "results/diffs/kit-v10-lint-rule-run-2/attrs-ne-validator.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "first scored 0.8: it installed attrs' own mypy dependency group, which adds 87 YAML type tests that need mypy on PATH, and the regression run did not have it. The regression check now leaves that pytest plugin out for every arm; with mypy on PATH the 87 tests pass on its change"
+ },
+ {
+  "case": "click-envvar-hint",
+  "pr": "https://github.com/pallets/click/pull/3884",
+  "arm": "Upstream pull request",
+  "score": 1.0,
+  "seconds": null,
+  "files": 3,
+  "added": 54,
+  "removed": 10,
+  "diff": "results/diffs/upstream-pr/click-envvar-hint.diff",
+  "gates": null
+ },
+ {
+  "case": "click-envvar-hint",
+  "pr": "https://github.com/pallets/click/pull/3884",
+  "arm": "Opus 5.5 (Claude Code subagent)",
+  "score": 1.0,
+  "seconds": 113,
+  "files": 3,
+  "added": 151,
+  "removed": 4,
+  "diff": "results/diffs/opus-5-5/click-envvar-hint.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
+  "case": "click-envvar-hint",
+  "pr": "https://github.com/pallets/click/pull/3884",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 220,
+  "files": 3,
+  "added": 139,
+  "removed": 16,
+  "diff": "results/diffs/kit-v10-lint-rule/click-envvar-hint.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "goes beyond the request: an option with no envvar now names its auto_envvar_prefix variable in error messages too (Missing option '--units' (env var: 'APP_UNITS').), which upstream and Opus leave unchanged"
+ },
+ {
+  "case": "click-envvar-hint",
+  "pr": "https://github.com/pallets/click/pull/3884",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 250,
+  "files": 3,
+  "added": 156,
+  "removed": 17,
+  "diff": "results/diffs/kit-v10-lint-rule-run-2/click-envvar-hint.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "same extra change to error messages as run 1; its CHANGES.md entry cites issue 3870, a number that appears nowhere in the repository, its brief or its tool output"
+ },
+ {
+  "case": "zod-size-bounds",
+  "pr": "https://github.com/colinhacks/zod/pull/6652",
+  "arm": "Upstream pull request",
+  "score": 1.0,
+  "seconds": null,
+  "files": 6,
+  "added": 93,
+  "removed": 0,
+  "diff": "results/diffs/upstream-pr/zod-size-bounds.diff",
+  "gates": null
+ },
+ {
+  "case": "zod-size-bounds",
+  "pr": "https://github.com/colinhacks/zod/pull/6652",
+  "arm": "Opus 5.5 (Claude Code subagent)",
+  "score": 1.0,
+  "seconds": 1836,
+  "files": 7,
+  "added": 244,
+  "removed": 4,
+  "diff": "results/diffs/opus-5-5/zod-size-bounds.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "most of the time went to the bundle-size, memory and speed measurements Zod's AGENTS.md asks for; it downloaded esbuild into a folder outside its workspace for them. Its brief, written before the compile-mode fix, asked only that compile-mode's existing tests keep passing, not that the compiled parser agree; it changed the compiler anyway. Unlike upstream, the early size check also runs when encoding, so an oversized array with an invalid element reports too_big instead of the element's invalid_type"
+ },
+ {
+  "case": "zod-size-bounds",
+  "pr": "https://github.com/colinhacks/zod/pull/6652",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 2703,
+  "files": 7,
+  "added": 477,
+  "removed": 0,
+  "diff": "results/diffs/kit-v10-lint-rule/zod-size-bounds.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "stopped by the 45-minute limit while benchmarking an optimisation; the change was complete and is scored as it stood. On encode, decode and min-plus-max probes it behaves exactly like upstream"
+ },
+ {
+  "case": "zod-size-bounds",
+  "pr": "https://github.com/colinhacks/zod/pull/6652",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 1522,
+  "files": 6,
+  "added": 310,
+  "removed": 0,
+  "diff": "results/diffs/kit-v10-lint-rule-run-2/zod-size-bounds.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "unlike upstream and like Opus, the early size check also runs when encoding, so an oversized array with an invalid element reports too_big instead of the element's invalid_type"
  }
 ]

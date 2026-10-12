@@ -1,0 +1,206 @@
+diff --git a/docs/api.rst b/docs/api.rst
+index ee84d9d..ff042e3 100644
+--- a/docs/api.rst
++++ b/docs/api.rst
+@@ -396,6 +396,22 @@ All objects from ``attrs.validators`` are also available from ``attr.validators`
+          ...
+       ValueError: ("'x' must be > 42: 42")
+ 
++.. autofunction:: attrs.validators.ne
++
++   For example:
++
++   .. doctest::
++
++      >>> @define
++      ... class C:
++      ...     x = field(validator=attrs.validators.ne(0))
++      >>> C(1)
++      C(x=1)
++      >>> C(0)
++      Traceback (most recent call last):
++         ...
++      ValueError: ("'x' must be != 0: 0")
++
+ .. autofunction:: attrs.validators.max_len
+ 
+    For example:
+diff --git a/src/attr/validators.py b/src/attr/validators.py
+index 0b1a294..c4e2338 100644
+--- a/src/attr/validators.py
++++ b/src/attr/validators.py
+@@ -32,6 +32,7 @@ __all__ = [
+     "matches_re",
+     "max_len",
+     "min_len",
++    "ne",
+     "not_",
+     "optional",
+     "or_",
+@@ -535,6 +536,21 @@ def gt(val):
+     return _NumberValidator(val, ">", operator.gt)
+ 
+ 
++def ne(val):
++    """
++    A validator that raises `ValueError` if the initializer is called with a
++    value equal to *val*.
++
++    The validator uses `operator.ne` to compare the values.
++
++    Args:
++        val: Value that is not allowed.
++
++    .. versionadded:: 26.2.0
++    """
++    return _NumberValidator(val, "!=", operator.ne)
++
++
+ @attrs(repr=False, frozen=True, slots=True)
+ class _MaxLengthValidator:
+     max_length = attrib()
+diff --git a/src/attr/validators.pyi b/src/attr/validators.pyi
+index 18fb112..3841592 100644
+--- a/src/attr/validators.pyi
++++ b/src/attr/validators.pyi
+@@ -85,6 +85,7 @@ def lt(val: _T) -> _ValidatorType[_T]: ...
+ def le(val: _T) -> _ValidatorType[_T]: ...
+ def ge(val: _T) -> _ValidatorType[_T]: ...
+ def gt(val: _T) -> _ValidatorType[_T]: ...
++def ne(val: _T) -> _ValidatorType[_T]: ...
+ def max_len(length: int) -> _ValidatorType[_T]: ...
+ def min_len(length: int) -> _ValidatorType[_T]: ...
+ def not_(
+diff --git a/tests/test_validators.py b/tests/test_validators.py
+index 8caa642..fb4cf73 100644
+--- a/tests/test_validators.py
++++ b/tests/test_validators.py
+@@ -4,12 +4,14 @@
+ Tests for `attr.validators`.
+ """
+ 
++import operator
+ import re
+ import sys
+ 
+ import pytest
+ 
+ import attr
++import attrs
+ 
+ from attr import _config, fields, has
+ from attr import validators as validator_module
+@@ -28,6 +30,7 @@ from attr.validators import (
+     matches_re,
+     max_len,
+     min_len,
++    ne,
+     not_,
+     optional,
+     or_,
+@@ -875,9 +878,9 @@ def test_hashability():
+         assert hash_func is not object.__hash__
+ 
+ 
+-class TestLtLeGeGt:
++class TestLtLeGeGtNe:
+     """
+-    Tests for `Lt, Le, Ge, Gt`.
++    Tests for `Lt, Le, Ge, Gt, Ne`.
+     """
+ 
+     BOUND = 4
+@@ -887,10 +890,11 @@ class TestLtLeGeGt:
+         validator is in ``__all__``.
+         """
+         assert all(
+-            f.__name__ in validator_module.__all__ for f in [lt, le, ge, gt]
++            f.__name__ in validator_module.__all__
++            for f in [lt, le, ge, gt, ne]
+         )
+ 
+-    @pytest.mark.parametrize("v", [lt, le, ge, gt])
++    @pytest.mark.parametrize("v", [lt, le, ge, gt, ne])
+     def test_retrieve_bound(self, v):
+         """
+         The configured bound for the comparison can be extracted from the
+@@ -912,6 +916,8 @@ class TestLtLeGeGt:
+             (ge, 4),
+             (ge, 5),
+             (gt, 5),
++            (ne, 3),
++            (ne, 5),
+         ],
+     )
+     def test_check_valid(self, v, value):
+@@ -930,6 +936,7 @@ class TestLtLeGeGt:
+             (le, 5),
+             (ge, 3),
+             (gt, 4),
++            (ne, 4),
+         ],
+     )
+     def test_check_invalid(self, v, value):
+@@ -942,7 +949,7 @@ class TestLtLeGeGt:
+         with pytest.raises(ValueError):
+             Tester(value)
+ 
+-    @pytest.mark.parametrize("v", [lt, le, ge, gt])
++    @pytest.mark.parametrize("v", [lt, le, ge, gt, ne])
+     def test_repr(self, v):
+         """
+         __repr__ is meaningful.
+@@ -950,6 +957,37 @@ class TestLtLeGeGt:
+         nv = v(23)
+         assert repr(nv) == f"<Validator for x {nv.compare_op} {23}>"
+ 
++    def test_ne_exposes_bound_and_operator(self):
++        """
++        `ne` exposes the same attributes as the other comparison validators.
++        """
++        v = ne(0)
++
++        assert 0 == v.bound
++        assert "!=" == v.compare_op
++        assert operator.ne is v.compare_func
++        assert "<Validator for x != 0>" == repr(v)
++
++    def test_ne_rejects_only_the_bound(self):
++        """
++        `ne(0)` accepts any int except zero and names the field, the operator,
++        and the offending value in the error.
++        """
++
++        @attrs.define
++        class C:
++            x: int = attrs.field(validator=attrs.validators.ne(0))
++
++        assert 1 == C(1).x
++        assert -1 == C(-1).x
++
++        with pytest.raises(ValueError, match=r"^'x' must be != 0: 0$"):
++            C(0)
++
++        c = C(1)
++        with pytest.raises(ValueError, match=r"^'x' must be != 0: 0$"):
++            c.x = 0
++
+ 
+ class TestMaxLen:
+     """
+diff --git a/typing-examples/baseline.py b/typing-examples/baseline.py
+index ae5207a..5b72aac 100644
+--- a/typing-examples/baseline.py
++++ b/typing-examples/baseline.py
+@@ -94,6 +94,11 @@ class Validated:
+     num: int = attrs.field(validator=attrs.validators.ge(0))
+ 
+ 
++@attrs.define
++class ValidatedNe:
++    num: int = attrs.field(validator=attrs.validators.ne(0))
++
++
+ @attrs.define
+ class ValidatedOptionalOverTuple:
+     num: int | None = attrs.field(

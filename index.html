@@ -86,8 +86,9 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
 
   <section aria-labelledby="rr-title">
     <h2 class="sec" id="rr-title">Feature requests in real repositories</h2>
-    <p class="lede">Each agent gets a real open-source repository at the commit before a merged pull request (merged after June 2026, past the models' training data) and a feature request. The pull request's own tests, which the agent never sees, decide whether the feature works; the wider test suite around the change checks nothing broke. Cells show that score, the wall-clock time and the size of the change, with a link to the full diff to compare against the upstream pull request, and whether the changed files pass the repository's own lint, format and type checks (ruff for sqlglot; eslint, prettier and tsc for Hono), which its tests do not run. Raw data: <a href="results/data/realrepo_runs.json">realrepo_runs.json</a>.</p>
+    <p class="lede">Each agent gets a real open-source repository at the commit before a merged pull request (merged after June 2026, past the models' training data) and a feature request. The pull request's own tests, which the agent never sees, decide whether the feature works; the wider test suite around the change checks nothing broke. Cells show that score, the wall-clock time and the size of the change, with a link to the full diff to compare against the upstream pull request, and whether the changed files pass the repository's own lint, format and type checks (ruff for sqlglot, attrs and Click; eslint, prettier and tsc for Hono; biome and the stacked-comment check for Zod), which its tests do not run. Where an arm ran twice, both runs are shown. Raw data: <a href="results/data/realrepo_runs.json">realrepo_runs.json</a>.</p>
     <div class="fs-wrap"><table class="fs" id="rr"></table></div>
+    <ol class="fs-notes" id="rr-notes"></ol>
   </section>
 
   <section aria-labelledby="vis-title">
@@ -274,6 +275,9 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
     "sqlglot-alter-options": "sqlglot (SQL parser and transpiler, Python): MySQL ALTER TABLE options between actions",
     "hono-jwt-realm": "Hono (web framework, TypeScript): a realm option for the jwt and jwk middleware, with quote escaping",
     "hono-pretty-json-types": "Hono: prettyJSON formats every JSON media type (+json), and only those",
+    "attrs-ne-validator": "attrs (classes without boilerplate, Python): an ne() validator like lt, le, ge and gt",
+    "click-envvar-hint": "Click (CLI toolkit, Python): env var hints for sequences and empty values",
+    "zod-size-bounds": "Zod (schema validation, TypeScript monorepo): array, set and map size bounds fail before any element is parsed",
   };
   const RR_ARMS = [
     ["Upstream pull request", "Upstream PR"],
@@ -283,7 +287,8 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
     ["Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule", "kit v10 + lint rule"],
   ];
   function realrepo(rows) {
-    const table = document.getElementById("rr");
+    const table = document.getElementById("rr"), notes = document.getElementById("rr-notes");
+    let n = 0;
     const head = table.createTHead().insertRow();
     for (const label of ["Case", ...RR_ARMS.map(([, l]) => l)]) { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.appendChild(th); }
     const body = table.createTBody();
@@ -294,9 +299,11 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
       const a = document.createElement("a"); a.href = pr ? pr.pr : "#"; a.textContent = c; th.appendChild(a);
       const what = document.createElement("span"); what.textContent = RR_CASES[c]; th.appendChild(what); tr.appendChild(th);
       const opus = rows.find((r) => r.case === c && r.arm === RR_ARMS[1][0]);
-      for (const [arm] of RR_ARMS) {
-        const td = tr.insertCell(), r = rows.find((x) => x.case === c && x.arm === arm);
-        if (!r) { td.className = "miss"; td.textContent = "–"; td.title = "not run yet"; continue; }
+      for (const [arm, label] of RR_ARMS) {
+        const td = tr.insertCell(), runs = rows.filter((x) => x.case === c && x.arm === arm);
+        if (!runs.length) { td.className = "miss"; td.textContent = "–"; td.title = "not run: the case was added after this arm"; continue; }
+        runs.forEach((r, k) => {
+        if (k) { td.appendChild(document.createElement("br")); td.appendChild(document.createElement("br")); }
         if (r.seconds != null) {
           td.append(r.score == null ? "pending" : Number(r.score).toFixed(2).replace(/0$/, ""), " ");
           const t = document.createElement("span"); t.className = "t";
@@ -310,6 +317,11 @@ section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.3
           g.textContent = r.gates.ok ? "lint, format, types pass" : `fails ${r.gates.failed.join("; ")}`;
           td.append(document.createElement("br"), g);
         }
+        if (r.note) {
+          const li = document.createElement("li"); li.textContent = `${c}, ${label}${runs.length > 1 ? `, run ${k + 1}` : ""}: ${r.note}.`; notes.appendChild(li);
+          const sup = document.createElement("sup"); sup.textContent = " " + ++n; td.appendChild(sup);
+        }
+        });
       }
     }
   }

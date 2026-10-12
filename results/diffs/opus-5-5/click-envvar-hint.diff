@@ -1,0 +1,209 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 7f1b485..aab00ca 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -24,6 +24,12 @@ Unreleased
+ - A command's short help no longer stops at an abbreviation such as `vs.` or `e.g.`
+   inside the first sentence. A period ends the sentence only when it closes the text
+   or the next word does not start in lowercase. {pr}`3865`
++- With `show_envvar=True`, an error message names each environment variable of an
++  option whose `envvar` is a list or tuple, such as `(env var: 'WEATHER_UNITS', 'UNITS')`,
++  instead of showing the Python repr of the sequence. An empty `envvar` (`""` or `[]`)
++  behaves like no `envvar`: error messages no longer show `(env var: '')`, and the help
++  screen shows the automatic variable name when `auto_envvar_prefix` is set, or nothing,
++  instead of `[env var: ]`.
+ 
+ ## Version 8.5.0
+ 
+diff --git a/src/click/core.py b/src/click/core.py
+index 9cf05a9..09ae15e 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3270,8 +3270,12 @@ class Option(Parameter):
+ 
+     def get_error_hint(self, ctx: Context | None) -> str:
+         result = super().get_error_hint(ctx)
+-        if self.show_envvar and self.envvar is not None:
+-            result += f" (env var: '{self.envvar}')"
++        if self.show_envvar and self.envvar:
++            if isinstance(self.envvar, str):
++                envvars: cabc.Sequence[str] = (self.envvar,)
++            else:
++                envvars = self.envvar
++            result += " (env var: {})".format(", ".join(f"'{d}'" for d in envvars))
+         return result
+ 
+     def _parse_decls(
+@@ -3439,7 +3443,7 @@ class Option(Parameter):
+         if self.show_envvar:
+             envvar = self.envvar
+ 
+-            if envvar is None:
++            if not envvar:
+                 if (
+                     self.allow_from_autoenv
+                     and ctx.auto_envvar_prefix is not None
+@@ -3447,7 +3451,7 @@ class Option(Parameter):
+                 ):
+                     envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
+ 
+-            if envvar is not None:
++            if envvar:
+                 if isinstance(envvar, str):
+                     extra["envvars"] = (envvar,)
+                 else:
+diff --git a/tests/test_options.py b/tests/test_options.py
+index 0656a0b..109dcde 100644
+--- a/tests/test_options.py
++++ b/tests/test_options.py
+@@ -875,6 +875,62 @@ def test_show_envvar_auto_prefix_dash_in_command(runner):
+     assert "TEST_FOO_BAR_BAZ" in result.output
+ 
+ 
++@pytest.mark.parametrize(
++    ("envvar", "auto_envvar_prefix", "expect"),
++    [
++        ("ARG1", None, "[env var: ARG1]"),
++        (["A_ARG1", "ARG1"], None, "[env var: A_ARG1, ARG1]"),
++        (("A_ARG1", "ARG1"), None, "[env var: A_ARG1, ARG1]"),
++        (None, None, None),
++        ("", None, None),
++        ([], None, None),
++        ((), None, None),
++        (None, "TEST", "[env var: TEST_ARG1]"),
++        ("", "TEST", "[env var: TEST_ARG1]"),
++        ([], "TEST", "[env var: TEST_ARG1]"),
++        ((), "TEST", "[env var: TEST_ARG1]"),
++    ],
++)
++def test_show_envvar_help(runner, envvar, auto_envvar_prefix, expect):
++    @click.command()
++    @click.option("--arg1", envvar=envvar, show_envvar=True)
++    def cmd(arg1):
++        pass
++
++    result = runner.invoke(cmd, ["--help"], auto_envvar_prefix=auto_envvar_prefix)
++    assert not result.exception
++
++    if expect is None:
++        assert "env var" not in result.output
++    else:
++        assert expect in result.output
++
++
++@pytest.mark.parametrize("envvar", ["", [], ()])
++def test_empty_envvar_help_extra_matches_none(envvar):
++    with_empty = click.Option(["--arg1"], envvar=envvar, show_envvar=True)
++    with_none = click.Option(["--arg1"], show_envvar=True)
++    command = click.Command("cmd", params=[with_empty])
++
++    for prefix in (None, "TEST"):
++        ctx = click.Context(command, auto_envvar_prefix=prefix)
++        assert with_empty.get_help_extra(ctx) == with_none.get_help_extra(ctx)
++
++
++@pytest.mark.parametrize("envvar", ["", [], ()])
++def test_empty_envvar_reads_auto_envvar(runner, envvar):
++    @click.command()
++    @click.option("--arg1", envvar=envvar)
++    def cmd(arg1):
++        click.echo(arg1)
++
++    result = runner.invoke(
++        cmd, [], auto_envvar_prefix="TEST", env={"TEST_ARG1": "from-auto"}
++    )
++    assert not result.exception
++    assert result.output == "from-auto\n"
++
++
+ def test_custom_validation(runner):
+     def validate_pos_int(ctx, param, value):
+         if value < 0:
+@@ -1018,6 +1074,87 @@ def test_missing_envvar(runner):
+     assert "Error: Missing option '--foo'." in result.output
+ 
+ 
++@pytest.mark.parametrize(
++    ("envvar", "expect"),
++    [
++        ("UNITS", "Error: Missing option '--units' (env var: 'UNITS')."),
++        (["UNITS"], "Error: Missing option '--units' (env var: 'UNITS')."),
++        (
++            ["WEATHER_UNITS", "UNITS"],
++            "Error: Missing option '--units' (env var: 'WEATHER_UNITS', 'UNITS').",
++        ),
++        (
++            ("WEATHER_UNITS", "UNITS"),
++            "Error: Missing option '--units' (env var: 'WEATHER_UNITS', 'UNITS').",
++        ),
++        (None, "Error: Missing option '--units'."),
++        ("", "Error: Missing option '--units'."),
++        ([], "Error: Missing option '--units'."),
++        ((), "Error: Missing option '--units'."),
++    ],
++)
++def test_missing_envvar_hint(runner, envvar, expect):
++    cli = click.Command(
++        "cli",
++        params=[
++            click.Option(["--units"], envvar=envvar, show_envvar=True, required=True)
++        ],
++    )
++    result = runner.invoke(cli)
++    assert result.exit_code == 2
++    assert expect in result.output
++
++
++@pytest.mark.parametrize(
++    ("envvar", "env", "expect"),
++    [
++        (
++            "UNITS",
++            {"UNITS": "kelvin"},
++            "Invalid value for '--units' (env var: 'UNITS'): 'kelvin'",
++        ),
++        (
++            ["WEATHER_UNITS", "UNITS"],
++            {"UNITS": "kelvin"},
++            "Invalid value for '--units' (env var: 'WEATHER_UNITS', 'UNITS'): 'kelvin'",
++        ),
++        (
++            [],
++            {"WEATHER_UNITS": "kelvin"},
++            "Invalid value for '--units': 'kelvin'",
++        ),
++    ],
++)
++def test_invalid_envvar_value_hint(runner, envvar, env, expect):
++    cli = click.Command(
++        "cli",
++        params=[
++            click.Option(
++                ["--units"],
++                envvar=envvar,
++                show_envvar=True,
++                type=click.Choice(["metric", "imperial"]),
++            )
++        ],
++    )
++    result = runner.invoke(cli, auto_envvar_prefix="WEATHER", env=env)
++    assert result.exit_code == 2
++    assert expect in result.output
++
++
++@pytest.mark.parametrize("envvar", ["", [], ()])
++def test_empty_envvar_error_hint_matches_none(envvar):
++    with_empty = click.Option(["--units"], envvar=envvar, show_envvar=True)
++    with_none = click.Option(["--units"], show_envvar=True)
++    command = click.Command("cli", params=[with_empty])
++
++    assert with_empty.get_error_hint(None) == with_none.get_error_hint(None)
++
++    for prefix in (None, "WEATHER"):
++        ctx = click.Context(command, auto_envvar_prefix=prefix)
++        assert with_empty.get_error_hint(ctx) == with_none.get_error_hint(ctx)
++
++
+ def test_case_insensitive_choice(runner):
+     @click.command()
+     @click.option("--foo", type=click.Choice(["Orange", "Apple"], case_sensitive=False))

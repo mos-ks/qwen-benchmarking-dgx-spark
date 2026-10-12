@@ -20,6 +20,22 @@ from pathlib import Path
 
 HIDDEN = Path(__file__).resolve().parent / "realrepo"
 VITEST = ["npx", "vitest", "run", "--coverage.enabled=false"]
+# The prepared checkout's own virtual environment: test dependencies only, and a .pth entry pointing at
+# the workspace's src/ so the package under test is always the agent's copy.
+VENV_PYTEST = [".venv/bin/python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+# Zod's vitest config needs require(esm), unflagged only from Node 22.12. The zod project runs the tests
+# with type checks; compile-mode reruns them through the compiled parser.
+ZOD_VITEST = [
+    "env",
+    "NODE_OPTIONS=--experimental-require-module",
+    "npx",
+    "vitest",
+    "run",
+    "--project",
+    "zod",
+    "--project",
+    "compile-mode",
+]
 # Not sys.executable: the case runner starts this script under its own uv environment, which lacks
 # pytest and sqlglot's optional test dependencies (pytz). The system python has them, and the base and
 # reference checks of every case were made with it.
@@ -58,6 +74,33 @@ CASES = {
         "feature": VITEST,
         "regression": [*VITEST, "src/middleware", "src/helper", "src/utils"],
         "own": VITEST,
+        "is_test": lambda p: ".test." in p,
+    },
+    "attrs-1571": {
+        "files": ["tests/test_validators.py"],
+        "feature": VENV_PYTEST,
+        # An agent that syncs attrs' own dev groups gains pytest-mypy-plugins, whose YAML tests then
+        # need mypy on PATH; keep the base commit's test set so the regression check measures the code.
+        "regression": [*VENV_PYTEST, "-p", "no:pytest-mypy-plugins", "tests"],
+        "own": VENV_PYTEST,
+        "is_test": lambda p: p.startswith("tests/") and p.endswith(".py"),
+    },
+    "click-3884": {
+        "files": ["tests/test_options.py"],
+        "feature": VENV_PYTEST,
+        "regression": [*VENV_PYTEST, "tests"],
+        "own": VENV_PYTEST,
+        "is_test": lambda p: p.startswith("tests/") and p.endswith(".py"),
+    },
+    "zod-6652": {
+        "files": [
+            "packages/zod/src/v4/classic/tests/array.test.ts",
+            "packages/zod/src/v4/classic/tests/map.test.ts",
+            "packages/zod/src/v4/classic/tests/set.test.ts",
+        ],
+        "feature": ZOD_VITEST,
+        "regression": [*ZOD_VITEST, "packages/zod/src"],
+        "own": ZOD_VITEST,
         "is_test": lambda p: ".test." in p,
     },
 }
