@@ -87,6 +87,21 @@
   }
  },
  {
+  "case": "sqlglot-alter-options",
+  "pr": "https://github.com/tobymao/sqlglot/pull/8565",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 340,
+  "files": 2,
+  "added": 39,
+  "removed": 11,
+  "diff": "results/diffs/kit-v10-lint-rule-run-3/sqlglot-alter-options.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
   "case": "hono-jwt-realm",
   "pr": "https://github.com/honojs/hono/pull/5141",
   "arm": "Upstream pull request",
@@ -168,6 +183,21 @@
   "added": 135,
   "removed": 2,
   "diff": "results/diffs/kit-v10-lint-rule-run-2/hono-jwt-realm.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
+  "case": "hono-jwt-realm",
+  "pr": "https://github.com/honojs/hono/pull/5141",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 230,
+  "files": 4,
+  "added": 131,
+  "removed": 2,
+  "diff": "results/diffs/kit-v10-lint-rule-run-3/hono-jwt-realm.diff",
   "gates": {
    "ok": true,
    "failed": []
@@ -263,6 +293,21 @@
   }
  },
  {
+  "case": "hono-pretty-json-types",
+  "pr": "https://github.com/honojs/hono/pull/5226",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 85,
+  "files": 2,
+  "added": 59,
+  "removed": 1,
+  "diff": "results/diffs/kit-v10-lint-rule-run-3/hono-pretty-json-types.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
+ },
+ {
   "case": "attrs-ne-validator",
   "pr": "https://github.com/python-attrs/attrs/pull/1571",
   "arm": "Upstream pull request",
@@ -321,6 +366,21 @@
    "failed": []
   },
   "note": "first scored 0.8: it installed attrs' own mypy dependency group, which adds 87 YAML type tests that need mypy on PATH, and the regression run did not have it. The regression check now leaves that pytest plugin out for every arm; with mypy on PATH the 87 tests pass on its change"
+ },
+ {
+  "case": "attrs-ne-validator",
+  "pr": "https://github.com/python-attrs/attrs/pull/1571",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 190,
+  "files": 4,
+  "added": 88,
+  "removed": 1,
+  "diff": "results/diffs/kit-v10-lint-rule-run-3/attrs-ne-validator.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  }
  },
  {
   "case": "click-envvar-hint",
@@ -382,6 +442,22 @@
   "note": "same extra change to error messages as run 1; its CHANGES.md entry cites issue 3870, a number that appears nowhere in the repository, its brief or its tool output"
  },
  {
+  "case": "click-envvar-hint",
+  "pr": "https://github.com/pallets/click/pull/3884",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 1.0,
+  "seconds": 290,
+  "files": 3,
+  "added": 163,
+  "removed": 16,
+  "diff": "results/diffs/kit-v10-lint-rule-run-3/click-envvar-hint.diff",
+  "gates": {
+   "ok": true,
+   "failed": []
+  },
+  "note": "the same extra change to error messages as runs 1 and 2, so it is how this kit reads the request, not noise"
+ },
+ {
   "case": "zod-size-bounds",
   "pr": "https://github.com/colinhacks/zod/pull/6652",
   "arm": "Upstream pull request",
@@ -440,5 +516,23 @@
    "failed": []
   },
   "note": "unlike upstream and like Opus, the early size check also runs when encoding, so an oversized array with an invalid element reports too_big instead of the element's invalid_type"
+ },
+ {
+  "case": "zod-size-bounds",
+  "pr": "https://github.com/colinhacks/zod/pull/6652",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule",
+  "score": 0.8,
+  "seconds": 2702,
+  "files": 7,
+  "added": 470,
+  "removed": 29,
+  "diff": "results/diffs/kit-v10-lint-rule-run-3/zod-size-bounds.diff",
+  "gates": {
+   "ok": false,
+   "failed": [
+    "biome"
+   ]
+  },
+  "note": "stopped by the 45-minute limit mid-change: the pull request's tests and the wider suite pass, but 5 of its own new tests fail (one expects the element schema to run once and it runs twice) and its test files are not formatted, so biome fails"
  }
 ]

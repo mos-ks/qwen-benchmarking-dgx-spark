@@ -1,0 +1,257 @@
+diff --git a/src/middleware/jwk/index.test.ts b/src/middleware/jwk/index.test.ts
+index 5ab0c3c..27fe75f 100644
+--- a/src/middleware/jwk/index.test.ts
++++ b/src/middleware/jwk/index.test.ts
+@@ -825,6 +825,62 @@ describe('JWK', () => {
+     })
+   })
+ 
++  describe('Realm option', () => {
++    const app = new Hono()
++
++    app.use('/jwk-realm/*', jwk({ keys: verify_keys, alg: ['RS256'], realm: 'my-api' }))
++    app.use('/jwk-realm-quotes/*', jwk({ keys: verify_keys, alg: ['RS256'], realm: 'my "api"' }))
++    app.use('/jwk-no-realm/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
++
++    app.get('/jwk-realm/*', (c) => c.json(c.get('jwtPayload')))
++    app.get('/jwk-realm-quotes/*', (c) => c.json(c.get('jwtPayload')))
++    app.get('/jwk-no-realm/*', (c) => c.json(c.get('jwtPayload')))
++
++    it('Should use the configured realm in the WWW-Authenticate header', async () => {
++      const req = new Request('http://localhost/jwk-realm/a')
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        'Bearer realm="my-api",error="invalid_request",error_description="no authorization included in request"'
++      )
++    })
++
++    it('Should use the configured realm for invalid token challenges', async () => {
++      const invalidToken =
++        'ssyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJtZXNzYWdlIjoiaGVsbG8gd29ybGQifQ.B54pAqIiLbu170tGQ1rY06Twv__0qSHTA0ioQPIOvFE'
++      const req = new Request('http://localhost/jwk-realm/a')
++      req.headers.set('Authorization', `Bearer ${invalidToken}`)
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        'Bearer realm="my-api",error="invalid_token",error_description="token verification failure"'
++      )
++    })
++
++    it('Should escape double quotes in the realm', async () => {
++      const req = new Request('http://localhost/jwk-realm-quotes/a')
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        'Bearer realm="my \\"api\\"",error="invalid_request",error_description="no authorization included in request"'
++      )
++    })
++
++    it('Should fall back to the request URL when no realm is set', async () => {
++      const url = 'http://localhost/jwk-no-realm/a'
++      const req = new Request(url)
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        `Bearer realm="${url}",error="invalid_request",error_description="no authorization included in request"`
++      )
++    })
++  })
++
+   describe('Error handling with `cause`', () => {
+     const app = new Hono()
+ 
+diff --git a/src/middleware/jwk/jwk.ts b/src/middleware/jwk/jwk.ts
+index 80ac635..c39698b 100644
+--- a/src/middleware/jwk/jwk.ts
++++ b/src/middleware/jwk/jwk.ts
+@@ -25,6 +25,7 @@ import type { VerifyOptions } from '../../utils/jwt/jwt'
+  * @param {boolean} [options.allow_anon] - If set to `true`, the middleware allows requests without a token to proceed without authentication.
+  * @param {string} [options.cookie] - If set, the middleware attempts to retrieve the token from a cookie with these options (optionally signed) only if no token is found in the header.
+  * @param {string} [options.headerName='Authorization'] - The name of the header to look for the JWT token. Default is 'Authorization'.
++ * @param {string} [options.realm] - The domain name of the realm, as part of the returned WWW-Authenticate challenge header. If not set, the request URL is used.
+  * @param {AsymmetricAlgorithm[]} options.alg - An array of allowed asymmetric algorithms for JWT verification. Only tokens signed with these algorithms will be accepted.
+  * @param {RequestInit} [init] - Optional init options for the `fetch` request when retrieving JWKS from a URI.
+  * @param {VerifyOptions} [options.verification] - Additional options for JWK payload verification.
+@@ -56,6 +57,8 @@ export const jwk = (
+ 
+     headerName?: string
+ 
++    realm?: string
++
+     alg: AsymmetricAlgorithm[]
+ 
+     verification?: VerifyOptions
+@@ -87,6 +90,7 @@ export const jwk = (
+             ctx,
+             error: 'invalid_request',
+             errDescription,
++            realm: options.realm,
+           }),
+         })
+       } else {
+@@ -126,6 +130,7 @@ export const jwk = (
+           ctx,
+           error: 'invalid_request',
+           errDescription,
++          realm: options.realm,
+         }),
+       })
+     }
+@@ -156,6 +161,7 @@ export const jwk = (
+           error: 'invalid_token',
+           statusText: 'Unauthorized',
+           errDescription: 'token verification failure',
++          realm: options.realm,
+         }),
+         cause,
+       })
+@@ -172,12 +178,15 @@ function unauthorizedResponse(opts: {
+   error: string
+   errDescription: string
+   statusText?: string
++  realm?: string
+ }) {
++  const realm = (opts.realm ?? opts.ctx.req.url).replace(/"/g, '\\"')
++  const errDescription = opts.errDescription.replace(/"/g, '\\"')
+   return new Response('Unauthorized', {
+     status: 401,
+     statusText: opts.statusText,
+     headers: {
+-      'WWW-Authenticate': `Bearer realm="${opts.ctx.req.url}",error="${opts.error}",error_description="${opts.errDescription}"`,
++      'WWW-Authenticate': `Bearer realm="${realm}",error="${opts.error}",error_description="${errDescription}"`,
+     },
+   })
+ }
+diff --git a/src/middleware/jwt/index.test.ts b/src/middleware/jwt/index.test.ts
+index 65d7598..c341b71 100644
+--- a/src/middleware/jwt/index.test.ts
++++ b/src/middleware/jwt/index.test.ts
+@@ -440,6 +440,62 @@ describe('JWT', () => {
+     })
+   })
+ 
++  describe('Realm option', () => {
++    const app = new Hono()
++
++    app.use('/auth-realm/*', jwt({ secret: 'a-secret', alg: 'HS256', realm: 'my-api' }))
++    app.use('/auth-realm-quotes/*', jwt({ secret: 'a-secret', alg: 'HS256', realm: 'my "api"' }))
++    app.use('/auth-no-realm/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
++
++    app.get('/auth-realm/*', (c) => c.json(c.get('jwtPayload')))
++    app.get('/auth-realm-quotes/*', (c) => c.json(c.get('jwtPayload')))
++    app.get('/auth-no-realm/*', (c) => c.json(c.get('jwtPayload')))
++
++    it('Should use the configured realm in the WWW-Authenticate header', async () => {
++      const req = new Request('http://localhost/auth-realm/a')
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        'Bearer realm="my-api",error="invalid_request",error_description="no authorization included in request"'
++      )
++    })
++
++    it('Should use the configured realm for invalid token challenges', async () => {
++      const invalidToken =
++        'ssyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJtZXNzYWdlIjoiaGVsbG8gd29ybGQifQ.B54pAqIiLbu170tGQ1rY06Twv__0qSHTA0ioQPIOvFE'
++      const req = new Request('http://localhost/auth-realm/a')
++      req.headers.set('Authorization', `Bearer ${invalidToken}`)
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        'Bearer realm="my-api",error="invalid_token",error_description="token verification failure"'
++      )
++    })
++
++    it('Should escape double quotes in the realm', async () => {
++      const req = new Request('http://localhost/auth-realm-quotes/a')
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        'Bearer realm="my \\"api\\"",error="invalid_request",error_description="no authorization included in request"'
++      )
++    })
++
++    it('Should fall back to the request URL when no realm is set', async () => {
++      const url = 'http://localhost/auth-no-realm/a'
++      const req = new Request(url)
++      const res = await app.request(req)
++      expect(res).not.toBeNull()
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(
++        `Bearer realm="${url}",error="invalid_request",error_description="no authorization included in request"`
++      )
++    })
++  })
++
+   describe('Error handling with `cause`', () => {
+     const app = new Hono()
+ 
+diff --git a/src/middleware/jwt/jwt.ts b/src/middleware/jwt/jwt.ts
+index 9827231..679288a 100644
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -29,6 +29,7 @@ export type JwtVariables<T = any> = {
+  * @param {string} [options.cookie] - If this value is set, then the value is retrieved from the cookie header using that value as a key, which is then validated as a token.
+  * @param {SignatureAlgorithm} options.alg - An algorithm type that is used for verifying (required). Available types are `HS256` | `HS384` | `HS512` | `RS256` | `RS384` | `RS512` | `PS256` | `PS384` | `PS512` | `ES256` | `ES384` | `ES512` | `EdDSA`.
+  * @param {string} [options.headerName='Authorization'] - The name of the header to look for the JWT token. Default is 'Authorization'.
++ * @param {string} [options.realm] - The domain name of the realm, as part of the returned WWW-Authenticate challenge header. If not set, the request URL is used.
+  * @param {VerifyOptions} [options.verification] - Additional options for JWT payload verification.
+  * @returns {MiddlewareHandler} The middleware handler function.
+  *
+@@ -57,6 +58,7 @@ export const jwt = (options: {
+     | { key: string; secret?: string | BufferSource; prefixOptions?: CookiePrefixOptions }
+   alg: SignatureAlgorithm
+   headerName?: string
++  realm?: string
+   verification?: VerifyOptions
+ }): MiddlewareHandler => {
+   const verifyOpts = options.verification || {}
+@@ -88,6 +90,7 @@ export const jwt = (options: {
+             ctx,
+             error: 'invalid_request',
+             errDescription,
++            realm: options.realm,
+           }),
+         })
+       } else {
+@@ -124,6 +127,7 @@ export const jwt = (options: {
+           ctx,
+           error: 'invalid_request',
+           errDescription,
++          realm: options.realm,
+         }),
+       })
+     }
+@@ -146,6 +150,7 @@ export const jwt = (options: {
+           error: 'invalid_token',
+           statusText: 'Unauthorized',
+           errDescription: 'token verification failure',
++          realm: options.realm,
+         }),
+         cause,
+       })
+@@ -162,12 +167,15 @@ function unauthorizedResponse(opts: {
+   error: string
+   errDescription: string
+   statusText?: string
++  realm?: string
+ }) {
++  const realm = (opts.realm ?? opts.ctx.req.url).replace(/"/g, '\\"')
++  const errDescription = opts.errDescription.replace(/"/g, '\\"')
+   return new Response('Unauthorized', {
+     status: 401,
+     statusText: opts.statusText,
+     headers: {
+-      'WWW-Authenticate': `Bearer realm="${opts.ctx.req.url}",error="${opts.error}",error_description="${opts.errDescription}"`,
++      'WWW-Authenticate': `Bearer realm="${realm}",error="${opts.error}",error_description="${errDescription}"`,
+     },
+   })
+ }

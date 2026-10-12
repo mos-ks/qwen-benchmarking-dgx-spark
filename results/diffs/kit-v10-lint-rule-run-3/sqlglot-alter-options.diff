@@ -1,0 +1,81 @@
+diff --git a/sqlglot/parser.py b/sqlglot/parser.py
+index e218cb5..e114c9e 100644
+--- a/sqlglot/parser.py
++++ b/sqlglot/parser.py
+@@ -9457,20 +9457,27 @@ class Parser:
+ 
+         actions = ensure_list(parser(self) if parser else None)
+         if actions or options:
+-            # More actions of a different kind may follow, e.g. ADD COLUMN a INT, DROP COLUMN b.
++            # More actions or table options may follow, e.g. ADD COLUMN a INT, DROP COLUMN b or
++            # MySQL's ADD COLUMN a INT, AUTO_INCREMENT=5, ADD COLUMN b INT.
+             # The comma before them may have already been consumed by the previous parser
+-            while (
+-                self.ALTER_TABLE_MIXED_ACTIONS
+-                and (self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA)
+-                and not self._match_texts(self.PROPERTY_PARSERS, advance=False)
+-                and self._match_texts(self.ALTER_PARSERS)
++            while self.ALTER_TABLE_MIXED_ACTIONS and (
++                self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA
+             ):
+-                parser = self.ALTER_PARSERS[self._prev.text.upper()]
+-                parsed = ensure_list(self._try_parse(lambda: parser(self)))
+-                if not parsed or any(isinstance(action, exp.Command) for action in parsed):
+-                    return self._parse_as_command(start)
++                if self._match_texts(self.PROPERTY_PARSERS, advance=False):
++                    properties = self._try_parse(self._parse_properties)
++                    if not properties:
++                        break
++
++                    options.extend(properties.expressions)
++                elif self._match_texts(self.ALTER_PARSERS):
++                    parser = self.ALTER_PARSERS[self._prev.text.upper()]
++                    parsed = ensure_list(self._try_parse(lambda: parser(self)))
++                    if not parsed or any(isinstance(action, exp.Command) for action in parsed):
++                        return self._parse_as_command(start)
+ 
+-                actions.extend(parsed)
++                    actions.extend(parsed)
++                else:
++                    break
+ 
+             not_valid = self._match_text_seq("NOT", "VALID")
+             if properties := self._try_parse(self._parse_properties):
+diff --git a/tests/dialects/test_mysql.py b/tests/dialects/test_mysql.py
+index 435f298..1eeea94 100644
+--- a/tests/dialects/test_mysql.py
++++ b/tests/dialects/test_mysql.py
+@@ -513,12 +513,33 @@ class TestMySQL(Validator):
+                 1,
+                 3,
+             ),
++            (
++                "ALTER TABLE t ADD c INT, AUTO_INCREMENT=5, ADD d INT",
++                "ALTER TABLE t ADD COLUMN c INT, ADD COLUMN d INT, AUTO_INCREMENT=5",
++                2,
++                1,
++            ),
++            (
++                "ALTER TABLE t ADD COLUMN a INT, COMMENT='x', DROP COLUMN b, ENGINE=InnoDB, ADD COLUMN c INT",
++                "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ADD COLUMN c INT, COMMENT='x', ENGINE=InnoDB",
++                3,
++                2,
++            ),
+         ):
+             with self.subTest(sql):
+                 alter = self.validate_identity(sql, expected).assert_is(exp.Alter)
+                 self.assertEqual(len(alter.args["actions"]), num_actions)
+                 self.assertEqual(len(alter.args["options"]), num_options)
+ 
++        for sql in (
++            "ALTER TABLE t ADD COLUMN a INT, UNKNOWN_OPTION=1, ADD COLUMN b INT",
++            "ALTER TABLE t ADD COLUMN a INT, AUTO_INCREMENT=, ADD COLUMN b INT",
++        ):
++            with self.subTest(sql):
++                with self.assertLogs("sqlglot", level="WARNING") as cm:
++                    self.parse_one(sql).assert_is(exp.Command)
++                self.assertTrue(any(sql in record.message for record in cm.records))
++
+         self.validate_identity(
+             "ALTER TABLE t ADD COLUMN a INT, DROP b, ADD COLUMN c INT",
+             "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ADD COLUMN c INT",

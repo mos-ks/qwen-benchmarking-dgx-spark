@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dutch Windmill at Sunset</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1330; overflow: hidden; }
+  #c { display: block; }
+  #cap {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 10px;
+    text-align: center; color: #ffd9a8; font: 11px/1.4 ui-monospace, monospace;
+    letter-spacing: .12em; text-transform: uppercase; opacity: .55;
+    text-shadow: 0 1px 2px #000; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cap">Windmill &middot; Tulip field &middot; Sunset</div>
+<script src="pixel-kit.js"></script>
+<script>
+(function () {
+  "use strict";
+  const R = PK.ramps;
+  // --- sunset palette -------------------------------------------------------
+  const SKY   = ["#241a4e", "#3a2763", "#5e2f6e", "#923f6e", "#c85a64", "#ef835a", "#ffb86a", "#ffd98a"];
+  const WATER = ["#1a2142", "#33285a", "#5a3766", "#8f4a6a", "#c26a66"];
+  const CAPW  = ["#2a1c12", "#4a3220", "#6e4a2c", "#9a6a3e", "#c8945e"];
+  const PATHC = ["#6a4f33", "#8a6a44", "#b18a5a", "#d8b078", "#f0d8a0"];
+  const TULIP = {
+    red:    ["#4a1020", "#8a1e2c", "#c4303a", "#e85a52", "#ff9a80"],
+    yellow: ["#6a4410", "#a8741a", "#d8a01e", "#f4c43a", "#ffe98a"],
+    pink:   ["#5a1840", "#9a2c64", "#d24a8a", "#f078ae", "#ffb8d8"],
+  };
+  const TKEYS = ["red", "yellow", "pink"];
+
+  // ---- hand-drawn tulip sprite (head + stem + leaf) ------------------------
+  function tulipSprite(tkey) {
+    const t = TULIP[tkey], g = R.foliage;
+    return {
+      rows: [
+        ".a.a.a.",
+        "bababab",
+        "bcbcbcb",
+        "dcdcdcd",
+        ".edede.",
+        "...s...",
+        "..sg...",
+        "..s.g..",
+        "..s..g.",
+        ".lg.s..",
+        ".lgssg.",
+        "..ssg..",
+      ],
+      pal: { a: t[3], b: t[1], c: t[2], d: t[3], e: t[4], s: g[2], g: g[1], l: g[0] },
+    };
+  }
+  const SPR = { red: tulipSprite("red"), yellow: tulipSprite("yellow"), pink: tulipSprite("pink") };
+
+  // ---- cloud / bird holders (filled on layout) -----------------------------
+  let L = null;          // layout constants
+  let clouds = [], birds = [], tulips = [];
+
+  function layout(v) {
+    const W = v.W, H = v.H, S = Math.min(W, H);
+    const horizonY = Math.round(H * 0.40);
+    const canalTop = horizonY - 1;
+    const canalBot = Math.round(H * 0.52);
+    const gy = Math.round(H * 0.78);            // windmill foot
+    const mx = Math.round(W * 0.5);
+
+    let towerH = Math.round(H * 0.40);
+    let sailL = Math.round(towerH * 0.55);
+    const maxSail = W * 0.42;
+    if (sailL > maxSail) { sailL = Math.floor(maxSail); towerH = Math.round(sailL / 0.55); }
+    let towerBaseW = Math.min(Math.max(14, Math.round(H * 0.12)), Math.round(W * 0.18));
+    let towerTopW = Math.max(8, Math.round(towerBaseW * 0.55));
+    const towerTopY = gy - towerH;
+    const capH = Math.max(5, Math.round(towerH * 0.20));
+    const hubY = towerTopY - Math.round(capH * 0.40);
+
+    const sun = { cx: Math.round(W * 0.72), cy: horizonY - Math.round(S * 0.015), r: Math.max(4, Math.round(S * 0.055)) };
+
+    L = { W, H, S, horizonY, canalTop, canalBot, gy, mx, towerH, sailL, towerBaseW, towerTopW, towerTopY, capH, hubY, sun };
+
+    // clouds: drifting, sunlit rims
+    const rnd = PK.rng(42);
+    clouds = [];
+    const nC = Math.max(3, Math.round(W / 70));
+    for (let i = 0; i < nC; i++) {
+      const scale = 1 + Math.floor(rnd() * 2);
+      clouds.push({
+        x: rnd() * W, y: Math.round(H * (0.10 + rnd() * 0.20)),
+        vx: -(2 + rnd() * 3), scale,
+        puffs: Array.from({ length: 3 + Math.floor(rnd() * 3) }, () => ({
+          dx: Math.round((rnd() * 2 - 1) * (4 + scale * 2)),
+          dy: Math.round((rnd() * 2 - 1) * 1.5),
+          r: 2 + Math.floor(rnd() * (2 + scale)),
+        })),
+      });
+    }
+
+    // birds: crossing the sky
+    const rndB = PK.rng(7);
+    birds = [];
+    for (let i = 0; i < 4; i++) {
+      birds.push({
+        x: rndB() * W, y: Math.round(H * (0.12 + rndB() * 0.18)),
+        vx: 9 + rndB() * 7, ph: rndB() * 6.28, sp: 4 + rndB() * 3,
+      });
+    }
+
+    // tulips: perspective rows, small+dense near the waterline, large+sparse in the foreground
+    const rndT = PK.rng(1234);
+    tulips = [];
+    const rows = Math.max(7, Math.round(H / 15));
+    const fieldBack = canalBot + 1;
+    for (let r = 0; r < rows; r++) {
+      const f = r / (rows - 1);
+      const y = Math.round(fieldBack + Math.pow(f, 1.6) * (H - fieldBack)); // base row line, up to the foot of the screen
+      const scale = 1 + Math.round(f * f * 4);                               // 1 (far) .. 5 (near)
+      const sw = 7 * scale;
+      let x = -2 - Math.floor(rndT() * sw);
+      while (x < W + sw) {
+        const inPath = y > gy - 2 && Math.abs(x + (sw >> 1) - mx) < Math.max(3, towerBaseW * 0.5 + (y - gy) * 0.6);
+        if (!inPath && rndT() > 0.1) {
+          tulips.push({
+            x: Math.round(x + (rndT() * 2 - 1) * scale), by: y,
+            key: TKEYS[Math.floor(rndT() * 3)], scale,
+            phase: rndT() * 6.28, amp: 0.5 + f * 2.2,
+          });
+        }
+        x += Math.round(sw * (0.62 + rndT() * 0.25)) + (scale >= 3 ? 1 : 0);
+      }
+    }
+  }
+
+  // ---- static layer: sky, sun, canal body, field soil, far bank, path ------
+  function buildStatic(v) {
+    return PK.layer(v.W, v.H, () => {
+      PK.gradient(0, 0, v.W, L.horizonY + 1, SKY, 3);
+      // sun glow then disc, sitting on the horizon
+      PK.glow(L.sun.cx, L.sun.cy, Math.round(L.S * 0.17), "#ffcf8a", 0.55, 4);
+      PK.disc(L.sun.cx, L.sun.cy, L.sun.r, "#ffd98a");
+      PK.disc(L.sun.cx, L.sun.cy, Math.max(1, L.sun.r - 1), "#fff0c0");
+      // horizon haze band
+      PK.rect(0, L.horizonY - 2, v.W, 2, "#ffd98a");
+
+      // canal water body
+      PK.gradient(0, L.canalTop, v.W, L.canalBot, WATER, 2);
+      // far bank silhouette (a thin cool strip + a couple of distant trees / tiny mill)
+      PK.rect(0, L.canalTop - 1, v.W, 1, "#2a2144");
+      const farTree = (fx) => { PK.rect(fx, L.canalTop - 3, 2, 3, "#241d3c"); PK.rect(fx - 1, L.canalTop - 4, 4, 1, "#241d3c"); };
+      farTree(Math.round(v.W * 0.12)); farTree(Math.round(v.W * 0.22)); farTree(Math.round(v.W * 0.88));
+      // a distant windmill silhouette on the far bank
+      const dx = Math.round(v.W * 0.30);
+      PK.rect(dx, L.canalTop - 6, 3, 6, "#241d3c");
+      PK.line(dx - 2, L.canalTop - 8, dx + 4, L.canalTop - 4, "#241d3c");
+      PK.line(dx + 4, L.canalTop - 8, dx - 2, L.canalTop - 4, "#241d3c");
+
+      // reeds along the near bank so the canal reads as water
+      for (let rx = 2; rx < v.W; rx += 9) { const yy = L.canalBot - 1; PK.line(rx, yy, rx, yy - 3, "#2f4326"); PK.px(rx, yy - 4, "#4a662f"); }
+
+      // field soil: horizontal bands, warmer/darker toward the viewer
+      const soil = ["#2f4326", "#2a3d22", "#24351e", "#1e2d1a", "#182415"];
+      const rows = 8;
+      for (let r = 0; r < rows; r++) {
+        const y0 = Math.round(L.canalBot + (r / rows) * (v.H - L.canalBot));
+        const y1 = Math.round(L.canalBot + ((r + 1) / rows) * (v.H - L.canalBot));
+        PK.rect(0, y0, v.W, y1 - y0, soil[Math.min(soil.length - 1, r)]);
+        // faint row furrows
+        PK.rect(0, y0, v.W, 1, r % 2 ? "#16200f" : "#26361f");
+      }
+      // sun reflection on the field path side
+      // path from the door toward the viewer (sand wedge)
+      PK.poly([[L.mx - Math.round(L.towerBaseW * 0.32), L.gy],
+               [L.mx + Math.round(L.towerBaseW * 0.32), L.gy],
+               [L.mx + Math.round(L.towerBaseW * 0.9), v.H],
+               [L.mx - Math.round(L.towerBaseW * 0.9), v.H]], PATHC[1]);
+      PK.poly([[L.mx - Math.round(L.towerBaseW * 0.2), L.gy],
+               [L.mx + Math.round(L.towerBaseW * 0.2), L.gy],
+               [L.mx + Math.round(L.towerBaseW * 0.6), v.H],
+               [L.mx - Math.round(L.towerBaseW * 0.6), v.H]], PATHC[2]);
+    });
+  }
+
+  // ---- windmill body (drawn each frame in the mid layer) -------------------
+  function drawWindmill() {
+    const { mx, gy, towerH, towerBaseW, towerTopW, towerTopY, capH } = L;
+    const hw0 = towerBaseW >> 1, hw1 = towerTopW >> 1;
+    const body = [[mx - hw0, gy], [mx + hw0, gy], [mx + hw1, towerTopY], [mx - hw1, towerTopY]];
+
+    // contact shadow
+    PK.ellipse(mx + 1, gy, Math.round(towerBaseW * 0.7), 2, "#16130f");
+
+    // tapered brick body
+    PK.poly(body, R.brickRed[2]);
+    // cylindrical volume: lit left, body, shaded right
+    PK.poly([[mx - hw0, gy], [mx - Math.round(hw0 * 0.45), gy], [mx - Math.round(hw1 * 0.45), towerTopY], [mx - hw1, towerTopY]], R.brickRed[3]);
+    PK.poly([[mx + Math.round(hw0 * 0.2), gy], [mx + hw0, gy], [mx + hw1, towerTopY], [mx + Math.round(hw1 * 0.2), towerTopY]], R.brickRed[1]);
+    PK.poly([[mx + Math.round(hw0 * 0.7), gy], [mx + hw0, gy], [mx + hw1, towerTopY], [mx + Math.round(hw1 * 0.7), towerTopY]], R.brickRed[0]);
+    PK.line(mx - hw0 + 1, gy - 1, mx - hw1 + 1, towerTopY + 1, R.brickRed[4]);
+    // stepped stone plinth
+    const pl = Math.max(4, Math.round(towerH * 0.13));
+    PK.poly([[mx - hw0 - 2, gy], [mx + hw0 + 2, gy], [mx + hw0 + 2, gy - pl], [mx - hw0 - 2, gy - pl]], R.stone[1]);
+    PK.line(mx - hw0 - 2, gy - pl, mx + hw0 + 2, gy - pl, R.stone[3]);
+    PK.line(mx - hw0 - 2, gy, mx + hw0 + 2, gy, R.stone[0]);
+    for (let x = mx - hw0 - 2; x < mx + hw0 + 2; x += 3) { PK.px(x, gy - 1, R.stone[2]); PK.px(x + 1, gy - pl, R.stone[0]); }
+    // brick courses + speckle
+    const rnd = PK.rng(99);
+    for (let y = gy - pl - 2; y > towerTopY + 1; y -= 3) {
+      for (let x = mx - hw0; x <= mx + hw0; x++) {
+        const t = (gy - y) / towerH;
+        const hx2 = Math.round(hw0 + (hw1 - hw0) * t);
+        if (x > mx - hx2 && x < mx + hx2 && rnd() < 0.16) PK.px(x, y, rnd() < 0.5 ? R.brickRed[1] : R.brickRed[3]);
+      }
+      PK.line(mx - hw0, y, mx + hw0, y, "#3a1218");
+    }
+    // vertical mortar breaks -> brick courses read as bricks, not stripes
+    for (let col = 0; col * 3 <= hw0 * 2; col++) {
+      const x = mx - hw0 + col * 3;
+      for (let y = gy - pl; y > towerTopY; y -= 3) {
+        const t = (gy - y) / towerH;
+        const hx2 = Math.round(hw0 + (hw1 - hw0) * t);
+        if (x > mx - hx2 + 1 && x < mx + hx2 - 1 && ((y / 3 + col) & 1)) PK.px(x, y, R.brickRed[0]);
+      }
+    }
+    // door (arched)
+    const dw = Math.max(3, Math.round(towerBaseW * 0.34)), dh = Math.max(6, Math.round(towerH * 0.26));
+    const dy = gy - dh;
+    PK.rect(mx - (dw >> 1), dy + 1, dw, dh - 1, "#241408");
+    PK.rect(mx - (dw >> 1) + 1, dy + 1, dw - 2, dh - 2, "#3a2410");
+    PK.line(mx - (dw >> 1), dy + 1, mx + (dw >> 1), dy + 1, "#120a04");
+    PK.px(mx - (dw >> 1) - 1, gy, "#0c0805"); // a hint of step shadow
+    // warm-lit window
+    const wy = towerTopY + Math.round(towerH * 0.30);
+    const ww = Math.max(3, Math.round(towerTopW * 0.5)), wh = ww;
+    PK.glow(mx, wy + (wh >> 1), ww + 2, "#f2a33a", 0.45, 3);
+    PK.rect(mx - (ww >> 1), wy, ww, wh, R.warmLight[2]);
+    PK.rect(mx - (ww >> 1), wy, ww, 1, R.warmLight[3]);
+    PK.line(mx, wy, mx, wy + wh - 1, "#5a3010"); // mullion
+    PK.line(mx - (ww >> 1), wy + (wh >> 1), mx + (ww >> 1), wy + (wh >> 1), "#5a3010");
+    // cap: rounded thatched dome on the tower top
+    const capTop = towerTopY - capH;
+    PK.disc(mx, towerTopY - 1, hw1 + 1, CAPW[1]);
+    PK.poly([[mx - hw1 - 1, towerTopY], [mx + hw1 + 1, towerTopY], [mx + Math.round(hw1 * 0.3), capTop], [mx - Math.round(hw1 * 0.3), capTop]], CAPW[1]);
+    PK.poly([[mx - hw1 - 1, towerTopY], [mx - Math.round(hw1 * 0.2), towerTopY], [mx - Math.round(hw1 * 0.2), capTop + 1], [mx - Math.round(hw1 * 0.3), capTop]], CAPW[2]); // lit left
+    PK.poly([[mx + Math.round(hw1 * 0.4), towerTopY], [mx + hw1 + 1, towerTopY], [mx + Math.round(hw1 * 0.3), capTop]], CAPW[0]); // shade right
+    PK.line(mx - hw1 - 1, towerTopY, mx + hw1 + 1, towerTopY, CAPW[0]);
+    for (let i = 0; i < 8; i++) { const yy = capTop + 1 + (i % Math.max(1, capH - 1)); PK.px(mx - 3 + i, yy, i % 2 ? CAPW[2] : CAPW[0]); }
+    // Dutch steering tail (pole + crossbar) on the shaded side
+    PK.line(mx + hw1, capTop + 2, mx + hw1 + Math.round(towerBaseW * 0.85), gy - pl, R.bark[1]);
+    PK.line(mx + hw1 + Math.round(towerBaseW * 0.55), gy - pl - 5, mx + hw1 + Math.round(towerBaseW * 0.95), gy - pl + 1, R.bark[0]);
+  }
+
+  // ---- rotating lattice sails ------------------------------------------------
+  function drawSails(t) {
+    const { mx, hubY, sailL } = L;
+    const rot = t * (Math.PI * 2 / 6.2);           // one turn / 6.2s
+    const hw = Math.max(3, Math.round(sailL * 0.13)); // half width of the open lattice frame
+    const seg = (p0, p1, c) => PK.line(p0[0], p0[1], p1[0], p1[1], c);
+    for (let k = 0; k < 4; k++) {
+      const a = rot + k * Math.PI / 2;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const pxp = -dy, pyp = dx; // perpendicular
+      const inner = 2, outer = sailL;
+      const pt = (len, side) => [mx + dx * len + pxp * side * hw, hubY + dy * len + pyp * side * hw];
+      // two side rails (no interior fill -> open lattice with sky showing through)
+      seg(pt(inner, -1), pt(outer, -1), R.bark[0]);   // shadow rail
+      seg(pt(inner, 1), pt(outer, 1), R.bark[3]);      // sunlit rail
+      seg(pt(inner + 1, -1), pt(outer - 1, -1), R.bark[1]);
+      // cross slats, evenly spaced with gaps between them (the lattice)
+      for (let s = inner + 1; s <= outer - 1; s += 2) {
+        seg(pt(s, -1), pt(s, 1), ((s + k) & 1) ? R.bark[2] : R.bark[1]);
+      }
+      // tip cap
+      seg(pt(outer, -1), pt(outer, 1), R.bark[1]);
+    }
+    // hub: a wooden axle cap that ties the four sails to the cap
+    PK.disc(mx, hubY, Math.max(3, Math.round(sailL * 0.13)), R.bark[1]);
+    PK.disc(mx - 1, hubY - 1, Math.max(1, Math.round(sailL * 0.06)), R.bark[3]);
+    PK.disc(mx, hubY, 1, R.bark[0]);
+  }
+
+  // ---- animated canal shimmer ------------------------------------------------
+  function drawCanal(t) {
+    PK.sea(0, L.canalTop, L.W, L.canalBot, t, WATER, 21);
+    // bright far-shore highlight
+    PK.rect(0, L.canalTop, L.W, 1, "#8a5064");
+    // structured sun reflection: coherent vertical streaks that widen downward and shimmer in time
+    const g = R.warmLight;
+    const half = Math.max(2, L.sun.r);
+    const top = L.canalTop + 1;
+    const bot = L.canalBot - 1;
+    for (let y = top; y < bot; y++) {
+      const depth = (y - top) / Math.max(1, bot - top);
+      const w = half + Math.round(depth * half * 1.8);
+      for (let i = -w; i <= w; i++) {
+        const streak = Math.sin(t * 3 + (L.sun.cx + i) * 0.6 + Math.sin(y * 0.6) * 1.2);
+        if (streak > 0) {
+          const a = Math.abs(i) / (w + 1);
+          PK.px(L.sun.cx + i, y, a < 0.35 ? g[3] : a < 0.7 ? g[2] : g[1]);
+        }
+      }
+    }
+    PK.rect(0, L.canalBot - 1, L.W, 1, "#16203c");
+  }
+
+  // ---- clouds / birds --------------------------------------------------------
+  function drawClouds() {
+    const body = "#5a3f6e", shade = "#3f2c52", rim = "#f0a878", top = "#7a5580";
+    for (const c of clouds) {
+      for (const p of c.puffs) PK.disc(c.x + p.dx, c.y + p.dy, p.r, shade);
+      for (const p of c.puffs) PK.disc(c.x + p.dx, c.y + p.dy, Math.max(1, p.r - 1), body);
+      for (const p of c.puffs) PK.disc(c.x + p.dx - 1, c.y + p.dy - 1, Math.max(1, p.r - 2), top);
+      // sun-facing rim (sun is to the right)
+      for (const p of c.puffs) PK.px(c.x + p.dx + p.r, c.y + p.dy, rim);
+    }
+  }
+  function drawBirds(t) {
+    const col = "#241a30", warm = "#6e4460";
+    for (const b of birds) {
+      const flap = Math.sin(t * b.sp + b.ph) > 0 ? -1 : 1;
+      const x = Math.round(b.x), y = Math.round(b.y);
+      PK.line(x - 3, y, x - 1, y - flap, col);
+      PK.line(x - 1, y - flap, x, y, col);
+      PK.line(x, y, x + 1, y - flap, col);
+      PK.line(x + 1, y - flap, x + 3, y, warm);
+    }
+  }
+
+  // ---- tulips ----------------------------------------------------------------
+  function drawTulips(t, filter) {
+    for (const p of tulips) {
+      if (!filter(p)) continue;
+      const sp = SPR[p.key], s = p.scale;
+      const off = Math.round(Math.sin(t * 1.4 + p.phase) * p.amp);
+      const x0 = p.x + off, y0 = p.by - (sp.rows.length - 1) * s; // plant the base on the row line
+      for (let j = 0; j < sp.rows.length; j++) {
+        const row = sp.rows[j];
+        for (let i = 0; i < row.length; i++) {
+          const c = sp.pal[row[i]];
+          if (c) PK.rect(x0 + i * s, y0 + j * s, s, s, c);
+        }
+      }
+    }
+  }
+
+  // ---- wire it up ------------------------------------------------------------
+  let bg = null;
+  PK.fit(document.getElementById("c"), 150, (v) => { layout(v); bg = buildStatic(v); });
+
+  PK.loop((t, dt) => {
+    if (!bg) return;
+    PK.blit(bg);
+    drawCanal(t);
+    // drift clouds + birds (positions advance with dt)
+    for (const c of clouds) { c.x += c.vx * dt; if (c.x < -30) c.x = L.W + 20; }
+    for (const b of birds) { b.x += b.vx * dt; if (b.x > L.W + 6) { b.x = -6; b.y = Math.round(L.H * (0.12 + Math.random() * 0.18)); } }
+    drawClouds();
+    drawBirds(t);
+    drawTulips(t, (p) => p.by <= L.gy);          // rows behind the mill
+    drawWindmill();
+    drawTulips(t, (p) => p.by > L.gy);            // rows in front
+    drawSails(t);
+  });
+})();
+</script>
+</body>
+</html>

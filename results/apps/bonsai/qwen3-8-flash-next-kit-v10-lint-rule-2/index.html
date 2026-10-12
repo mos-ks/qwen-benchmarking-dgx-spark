@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai in the Wind</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #b0d4ee; }
+  #cap {
+    position: fixed; left: 0; right: 0;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    text-align: center; pointer-events: none;
+    font: 11px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: .35em; text-transform: uppercase;
+    color: #2f4f66; opacity: .5;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cap">bonsai &middot; in the wind</div>
+<script src="pixel-kit.js"></script>
+<script>
+"use strict";
+const R = PK.ramps, SK = PK.skies;
+const canvas = document.getElementById("c");
+
+const rndS = PK.rng(42);
+const S = (n, a, b) => a + rndS() * (b - a);
+const mk = (n, a, b) => Array.from({ length: n }, () => S(n, a, b));
+
+const wind = { base: -12, gust: 0 };
+let bg = null, L = null;
+
+const streaks = PK.drift({ n: 26, seed: 8, area: [0, 0, 100, 60], vx: [-18, -11], vy: [-1.5, 1.5], len: mk(26, 4, 9) });
+const streaksF = PK.drift({ n: 10, seed: 44, area: [0, 0, 100, 60], vx: [-20, -12], vy: [-1, 1], len: mk(10, 3, 6) });
+const leaves = PK.drift({ n: 26, seed: 31, area: [0, 0, 100, 80], vx: [-11, -6], vy: [-4, 5], len: [1, 2] });
+
+// quad point on the trunk spine
+const qp = (a, b, c, u) => {
+  const v = 1 - u;
+  return { x: v * v * a.x + 2 * v * u * b.x + u * u * c.x, y: v * v * a.y + 2 * v * u * b.y + u * u * c.y };
+};
+
+function drawSky(v) {
+  const hor = Math.round(v.H * 0.72);
+  PK.gradient(0, 0, v.W, hor, ["#5c9ad6", "#7db2e2", "#a6d0ec", "#d8ecf8"]);
+  const sx = Math.round(v.W * 0.17), sy = Math.round(v.H * 0.20), r = Math.max(4, Math.round(5 * L.u));
+  PK.glow(sx, sy, r * 4, "#ffe9a8", 0.5, 4);
+  PK.disc(sx, sy, r, "#ffd56a");
+  PK.disc(sx - 1, sy - 1, Math.max(1, r - 2), "#fff2c0");
+  for (const [bx, by] of [[0.68, 0.24], [0.73, 0.3], [0.62, 0.32]]) {
+    const X = Math.round(v.W * bx), Y = Math.round(v.H * by);
+    const bc = "#4a6a86";
+    PK.line(X - 2, Y, X, Y - 1, bc); PK.line(X, Y - 1, X + 1, Y, bc); PK.line(X + 1, Y, X + 3, Y - 1, bc);
+  }
+  return hor;
+}
+
+function hill(x0, x1, baseY, hgt, body, edge, seed) {
+  const rnd = PK.rng(seed);
+  const bump = 2 + (rnd() * 3 | 0), ph = rnd() * 6.28;
+  for (let x = Math.max(0, x0); x < Math.min(L.W, x1); x++) {
+    const f = (x - x0) / (x1 - x0);
+    const prof = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, f))), 0.7) * (0.85 + 0.15 * Math.sin(f * bump * 6.28 + ph));
+    const t = Math.round(baseY - hgt * prof);
+    for (let y = t; y <= baseY; y++) PK.px(x, y, y === t ? edge : body);
+  }
+}
+
+function drawGround(hor) {
+  const g = L.groundY;
+  hill(-20, Math.round(L.W * 0.46), g + 1, Math.round(L.H * 0.16), "#a9c8dc", "#bcd8e8", 3);
+  hill(Math.round(L.W * 0.5), L.W + 20, g + 1, Math.round(L.H * 0.115), "#9dbfa6", "#b4d2bc", 11);
+  PK.gradient(0, g, 0, L.H, ["#8ab862", "#6f9c4a", "#557a3a", "#3f5c2c"]);
+  PK.rect(0, g, L.W, 1, "#a4cc72");
+}
+
+function drawRock(x, baseY, w, h, seed) {
+  PK.rock(x, baseY, w, h, R.stone, { seed, rough: Math.max(1, Math.round(h * 0.2)) });
+}
+
+function drawPot() {
+  const { cx, soilY, potW, potH } = L;
+  const half = potW >> 1;
+  const rimTop = soilY - 1, bodyTop = rimTop + 4, footTop = L.groundY - 3;
+  const prof = (t) => 0.86 + 0.11 * Math.sin((0.05 + t * 0.9) * Math.PI);
+  for (let t = 0; t <= 1.001; t += 1 / Math.max(5, potH - 4)) {
+    const y = Math.round(bodyTop + 1 + t * (footTop - bodyTop - 2));
+    const hw = Math.max(4, Math.round((half - 1) * prof(t)));
+    for (let x = -hw; x <= hw; x++) {
+      const f = (x + hw) / (2 * hw);
+      let c = f < 0.14 ? R.clay[4] : f < 0.34 ? R.clay[3] : f < 0.66 ? R.clay[2] : R.clay[1];
+      if (x === -hw || x === hw || t > 0.9) c = R.clay[0];
+      if (t < 0.08) c = f < 0.14 || x === -hw ? R.clay[2] : R.clay[1];
+      PK.px(cx + x, y, c);
+    }
+  }
+  PK.rect(cx - half, rimTop, potW, 4, R.clay[2]);
+  PK.rect(cx - half, rimTop, potW, 1, R.clay[4]);
+  PK.rect(cx - half, rimTop + 3, potW, 1, R.clay[0]);
+  PK.rect(cx - half, rimTop, 1, 4, R.clay[1]);
+  PK.rect(cx + half - 1, rimTop, 1, 4, R.clay[0]);
+  PK.rect(cx - half + 2, rimTop + 1, 2, 1, R.clay[4]);
+  PK.rect(cx - half + 4, rimTop + 1, potW - 8, 2, "#33251a");
+  PK.rect(cx - half + 6, rimTop + 1, Math.max(4, potW - 14), 1, "#4a3524");
+  const rm = PK.rng(27);
+  for (let i = 0; i < 8; i++) PK.px(cx - half + 7 + Math.floor(rm() * Math.max(2, potW - 14)), rimTop + 1 + (rm() < 0.5 ? 0 : 1), rm() < 0.5 ? "#2f5d34" : "#4a8a3c");
+  const rnd = PK.rng(19);
+  for (let i = 0; i < 8; i++) PK.px(cx - half + 4 + Math.floor(rnd() * Math.max(2, half - 4)), bodyTop + 2 + Math.floor(rnd() * Math.max(2, potH - 6)), R.clay[4]);
+  for (const fx of [-0.62, 0, 0.62]) {
+    const w = Math.max(4, Math.round(potW * 0.13));
+    PK.rect(cx + Math.round((half - 1) * fx) - (w >> 1), footTop, w, 3, R.clay[0]);
+    PK.rect(cx + Math.round((half - 1) * fx) - (w >> 1), footTop, w, 1, R.clay[1]);
+  }
+  PK.rect(cx - half + 1, L.groundY, potW - 2, 2, "#3d5a2a");
+  const rs = PK.rng(61);
+  for (let i = 0; i < potW; i++) {
+    const x = cx - half - 3 + Math.floor(rs() * (potW + 6));
+    if (PK.bayer(x, L.groundY) < 0.45) PK.px(x, L.groundY + 1, "#3d5a2a");
+  }
+}
+
+const grass = [];
+function makeGrass() {
+  grass.length = 0;
+  const rnd = PK.rng(77);
+  for (let i = 0; i < 12; i++) {
+    let gx = Math.round(L.W * (0.06 + rnd() * 0.88));
+    if (Math.abs(gx - L.cx) < L.potW * 0.75) gx = gx < L.cx ? Math.round(L.cx - L.potW * 0.78 - rnd() * 6) : Math.round(L.cx + L.potW * 0.78 + rnd() * 6);
+    const n = 2 + (rnd() * 3 | 0);
+    grass.push({ x: gx, h: 3 + Math.round(rnd() * 3), n, ph: rnd() * 6.28 });
+  }
+}
+function drawGrass(t) {
+  for (const g of grass) for (let b = 0; b < g.n; b++) {
+    const ox = (b - (g.n - 1) / 2) * 2;
+    const bend = 1 + Math.round(Math.sin(t * 1.8 + g.ph + b) * 1.2 + 0.8);
+    for (let k = 0; k < g.h; k++) PK.px(g.x + ox + Math.round((k / g.h) * bend), L.groundY - 1 - k, k < g.h - 2 ? "#5f8c40" : "#7fae58");
+  }
+}
+
+function drawBonsai(t) {
+  const { cx, soilY, h } = L;
+  const at = (f) => Math.round(f * h);
+  const w0 = Math.max(4, at(0.12));
+  const base = { x: cx, y: soilY };
+  const ctlL = { x: cx - at(0.16), y: soilY - at(0.22) };
+  const mid = { x: cx + at(0.20), y: soilY - at(0.46) };
+  const ctlR = { x: mid.x + at(0.26), y: soilY - at(0.66) };
+  const apex = { x: cx - at(0.05), y: soilY - at(0.90) };
+
+  for (const dir of [-1, 1]) {
+    PK.limb(base.x, base.y, base.x + dir * at(0.07), base.y - 2, base.x + dir * at(0.155), base.y + 1,
+      Math.max(2, Math.round(w0 * 0.5)), 2, R.bark, 31 + dir);
+  }
+  PK.limb(base.x, base.y, ctlL.x, ctlL.y, mid.x, mid.y, w0, Math.round(w0 * 0.64), R.bark, 12);
+  PK.limb(mid.x, mid.y, ctlR.x, ctlR.y, apex.x, apex.y, Math.round(w0 * 0.64), Math.max(2, Math.round(w0 * 0.28)), R.bark, 13);
+
+  const padDefs = [
+    { spine: "L", u: 0.42, dir: -1, len: 0.27, rx: 0.235, phase: 0.0, seed: 101 },
+    { spine: "L", u: 0.95, dir: 1, len: 0.17, rx: 0.195, phase: 1.7, seed: 102 },
+    { spine: "R", u: 0.50, dir: -1, len: 0.185, rx: 0.175, phase: 3.1, seed: 103 },
+    { spine: "apex", u: 1, dir: 1, len: 0.05, rx: 0.16, phase: 4.4, seed: 104 },
+  ];
+  for (const p of padDefs) {
+    const o = p.spine === "L" ? qp(base, ctlL, mid, p.u) : p.spine === "R" ? qp(mid, ctlR, apex, p.u) : apex;
+    const f = (soilY - o.y) / h;
+    const sway = Math.sin(t * 1.15 + p.phase) * 2.6 * f + wind.base * 0.06 * f;
+    const dx = Math.round(sway), dty = Math.round(Math.sin(t * 2.3 + p.phase) * 0.8 * f);
+    const tip = { x: o.x + p.dir * at(p.len) + dx, y: o.y - at(0.05) + dty };
+    if (p.len > 0.08) {
+      PK.limb(o.x, o.y, o.x + p.dir * at(p.len) * 0.55, o.y + 2, tip.x, tip.y,
+        Math.max(2, Math.round(w0 * 0.32)), 1, R.bark, 40 + p.seed);
+    }
+    const rx = Math.max(6, at(p.rx)), ry = Math.max(4, Math.round(rx * 0.42));
+    PK.pad(tip.x + p.dir * Math.round(rx * 0.12), tip.y - Math.round(ry * 0.30), rx, ry, R.foliage, { seed: p.seed });
+  }
+}
+
+PK.fit(canvas, 150, (v) => {
+  L = {
+    W: v.W, H: v.H,
+    u: Math.min(v.W, v.H) / 150,
+    cx: v.W >> 1,
+    groundY: Math.round(v.H * 0.8),
+    potW: Math.max(40, Math.round(54 * (Math.min(v.W, v.H) / 150))),
+    potH: Math.max(10, Math.round(15 * (Math.min(v.W, v.H) / 150))),
+  };
+  L.h = Math.min(Math.round(84 * L.u), Math.round(v.H * 0.6));
+  L.soilY = L.groundY - L.potH;
+  bg = PK.layer(v.W, v.H, () => {
+    drawSky(v);
+    drawGround();
+    drawRock(L.cx - (L.potW >> 1) - Math.round(13 * L.u), L.groundY, Math.max(8, Math.round(14 * L.u)), Math.max(5, Math.round(8 * L.u)), 5);
+    drawRock(L.cx + (L.potW >> 1) + Math.round(4 * L.u), L.groundY, Math.max(6, Math.round(9 * L.u)), Math.max(4, Math.round(5 * L.u)), 9);
+    drawPot();
+  });
+  streaks.setArea([0, Math.round(v.H * 0.08), v.W, Math.round(v.H * 0.78)]);
+  streaksF.setArea([0, Math.round(v.H * 0.15), v.W, Math.round(v.H * 0.72)]);
+  leaves.setArea([0, Math.round(v.H * 0.10), v.W, L.groundY]);
+  makeGrass();
+});
+
+PK.loop((t, dt) => {
+  wind.base = -11 + Math.sin(t * 0.13) * 3 + Math.sin(t * 0.37 + 2) * 2;
+  for (const p of streaks.particles) p.vx = wind.base * (0.85 + p.k * 0.5);
+  for (const p of streaksF.particles) p.vx = wind.base * (0.9 + p.k * 0.5);
+  for (const p of leaves.particles) p.vx = wind.base * 0.5 * (0.7 + p.k * 0.6);
+  PK.blit(bg);
+  streaks.step(dt);
+  streaks.streaks(["#dceaf6", "#ffffff"]);
+  drawBonsai(t);
+  drawGrass(t);
+  streaksF.step(dt);
+  streaksF.streaks(["#cfe0ee", "#ffffff"]);
+  leaves.step(dt);
+  leaves.dots(["#4a8a3c", "#78b84a", "#b8e070", "#d8b23c"]);
+});
+</script>
+</body>
+</html>

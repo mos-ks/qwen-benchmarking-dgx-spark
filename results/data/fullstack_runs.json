@@ -443,5 +443,82 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
   "score": 1.0,
   "seconds": 781
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 681
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "duration-module",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 105
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "garden-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 165
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 756
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ledger-cents",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 50
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 1557
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 826
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ringbuf-c",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 50
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 801
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "status-page",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 796
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "wordfreq-cli",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 90
  }
 ]

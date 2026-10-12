@@ -1210,5 +1210,77 @@
   "outcome": "done",
   "note": "big cracked cliff with a continuous surf line, striped tower with a lit lantern, haloed moon, drifting clouds, rain, foamed outcrops, rolling sea; the beam is a short stub that stays in the top corner, the keeper's house is a dark box on a slab, the scene leans right",
   "finished": "2026-10-11T11:04+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule \u00b7 #1",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule",
+  "attempt": "#1",
+  "minutes": 17.1,
+  "score": 8.0,
+  "outcome": "done",
+  "note": "dusk sky in dithered bands, a full tree with pink-blossomed pads, a textured trunk with a root flare, a glazed blue pot on a wooden stand, a haloed moon and wind streaks; the trunk is too thick for the pot, wind streaks cross the foliage, and the ground is a flat grey band with floating tufts",
+  "finished": "2026-10-12T08:25+02:00"
+ },
+ {
+  "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule \u00b7 #1",
+  "brief": "Lighthouse",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule",
+  "attempt": "#1",
+  "minutes": 23.8,
+  "score": 7.0,
+  "outcome": "done",
+  "note": "striped tower with a lit lantern, haloed moon, clouds, rain, surf and outcrops; the rock is a boxy slab with a flat black side, the keeper's house is a dark blob, and the beam mostly leaves the frame at the top",
+  "finished": "2026-10-12T08:50+02:00"
+ },
+ {
+  "run": "Windmill \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule \u00b7 #1",
+  "brief": "Windmill",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule",
+  "attempt": "#1",
+  "minutes": 22.4,
+  "score": 6.5,
+  "outcome": "done",
+  "note": "turning lattice sails, a sunset with distant windmills, tulip rows in colour bands and a path; the tower is a thin chimney, orange zigzags burn on the horizon, purple blobs hang around the sails, and the tulips are coarse blocks",
+  "finished": "2026-10-12T09:14+02:00"
+ },
+ {
+  "run": "Dashboard \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule \u00b7 #1",
+  "brief": "Dashboard",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule",
+  "attempt": "#1",
+  "minutes": 25.8,
+  "score": 8.0,
+  "outcome": "done",
+  "note": "complete and consistent: four KPI cards with deltas, category bars, six months of income and spending bars, transactions and budgets, and a two-column phone layout; value labels on every bar crowd the chart, and it ran 2.6 min over its 23.2 min budget",
+  "finished": "2026-10-12T09:41+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule \u00b7 #2",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule",
+  "attempt": "#2",
+  "minutes": 22.7,
+  "score": 7.0,
+  "outcome": "done",
+  "note": "clean daytime scene with sun, hills and grass, but the tree is a thick S-curved trunk with only four small foliage pads, and the lower third is empty",
+  "finished": "2026-10-12T10:04+02:00"
+ },
+ {
+  "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule \u00b7 #2",
+  "brief": "Lighthouse",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule",
+  "attempt": "#2",
+  "minutes": 26.0,
+  "score": 7.5,
+  "outcome": "done",
+  "note": "striped tower, a beam sweeping across the sky, moon, clouds, rain, surf, foreground rocks and a lit cottage; a row of garbled pixels runs along the bottom edge, and a dotted spray column stands in the sea like a glitch",
+  "finished": "2026-10-12T10:32+02:00"
  }
 ]
