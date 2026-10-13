@@ -537,6 +537,7 @@ Full numbers: [`results/data/critic_replay.md`](results/data/critic_replay.md).
   pixel art 8.0, 7.0, 7.0, 7.5, 6.5, 8.0 (mean 7.3). The coding bar is met; 8 on every pixel-art brief
   is not, and no configuration has met it in 81 runs.
 - DeepSeek Harness and thinking off after the plan (2026-10-12/13): neither beats the live kit; thinking off is fast in one run and 2.9 times Opus's time in the next, and lowers pixel art to a mean of 6.3. See [Two speed experiments](#two-speed-experiments-deepseek-harness-and-thinking-off-2026-1012-13).
+- Web search added to the live kit (2026-10-13): the agent queries a local SearXNG through `mcp-searxng` (see `harness/opencode.json`). Quick check on four small coding cases: all 1.0 in 5.2 min, against 4.9 and 4.1 min in the two earlier live-kit runs. The benchmark runs above were made without it.
 - This repository is updated as runs finish.
 
 ## Reproduce
