@@ -2,343 +2,295 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Qwen on DGX Spark vs Opus 5.5</title>
+<meta name="description" content="A local Qwen coding agent on one NVIDIA DGX Spark against Claude Opus 5.5: hidden-test coding results, real-repository feature requests and front-end briefs.">
 <style>
-/* Layout: a viewing bench, reference fixed on the left, local runs paged on the right. */
 :root {
-  --bg: #f6f6f3; --panel: #ffffff; --ink: #141413; --muted: #5d5c57; --line: #e3e2dc;
-  --accent: #1baf7a; --ref: #52514e; --warn: #b4540f;
-  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #ffffff; --surface: #f6f6f4; --ink: #151515; --ink-2: #545454; --line: #e4e4e0;
+  --accent: #0f7a52; --accent-soft: #e7f3ee;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #141413; --panel: #1d1d1b; --ink: #f2f1ec; --muted: #a9a79d; --line: #33322e; --accent: #2bc48c; --ref: #a9a79d; --warn: #e8894a; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg: #121212; --surface: #1b1b1a; --ink: #f0f0ec; --ink-2: #a8a8a2; --line: #2f2f2c; --accent: #4cc38f; --accent-soft: #17291f; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --bg: #141413; --panel: #1d1d1b; --ink: #f2f1ec; --muted: #a9a79d; --line: #33322e; --accent: #2bc48c; --ref: #a9a79d; --warn: #e8894a; color-scheme: dark; }
+:root[data-theme="dark"] { --bg: #121212; --surface: #1b1b1a; --ink: #f0f0ec; --ink-2: #a8a8a2; --line: #2f2f2c; --accent: #4cc38f; --accent-soft: #17291f; color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
-.wrap { max-width: 82rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 1.25rem; }
-h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 3.5vw, 2.4rem); margin: 0; text-wrap: balance; }
-.lede { color: var(--muted); max-width: 68ch; margin: 0; }
-.lede a, .meta a, footer a { color: inherit; text-underline-offset: 3px; }
-.tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
-.tabs button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: .4rem .9rem; border-radius: 999px; cursor: pointer; }
-.tabs button[aria-selected="true"] { border-color: var(--ink); font-weight: 600; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
-.sort { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-.sort button { font: inherit; font-size: .85rem; border: 0; background: var(--panel); color: var(--muted); padding: .35rem .8rem; cursor: pointer; }
-.sort button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.sort button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.tabs button:focus-visible, .nav button:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.bench { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1rem; }
-.pane { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .9rem; display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
-.pane h2 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; font-weight: 600; }
-.shot { position: relative; aspect-ratio: 16 / 10; background: #0d0d0c; border-radius: 6px; overflow: hidden; max-width: 100%; }
-.shot img { width: 100%; height: 100%; object-fit: contain; display: block; image-rendering: pixelated; }
-.shot .badge { position: absolute; top: .5rem; left: .5rem; font: 600 .78rem var(--body); padding: .15rem .55rem; border-radius: 999px; background: rgba(0,0,0,.66); color: #fff; }
-.meta { display: grid; grid-template-columns: auto 1fr; gap: .15rem .9rem; font-size: .9rem; }
-.meta dt { color: var(--muted); }
-.meta dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; }
-.score { font-family: var(--display); font-size: 1.6rem; line-height: 1; }
-.score small { font-family: var(--body); font-size: .85rem; color: var(--muted); }
-.nav { display: flex; align-items: center; gap: .6rem; }
-.nav button { font: 600 1rem var(--body); width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; flex: none; }
-.nav input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
-.nav .pos { font: .85rem var(--mono); color: var(--muted); flex: none; min-width: 3.5rem; text-align: right; }
-.pill { display: inline-block; padding: 0 .5rem; border: 1px solid var(--line); border-radius: 999px; font-size: .8rem; }
-.pill.bad { color: var(--warn); border-color: var(--warn); }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; }
-.charts img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #fcfcfb; }
-footer { color: var(--muted); font-size: .85rem; }
-section > h2.sec { font-family: var(--display); font-weight: 400; font-size: 1.35rem; margin: 0 0 .35rem; }
-.fs-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.fs { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
-.fs th, .fs td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.fs thead th { font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
-.fs tbody tr:last-child td, .fs tbody tr:last-child th { border-bottom: 0; }
-.fs tbody th { font-weight: 600; font-family: var(--mono); font-size: .82rem; white-space: nowrap; }
-.fs tbody th span { display: block; font: .8rem var(--body); color: var(--muted); white-space: normal; min-width: 14rem; }
-.fs td { white-space: nowrap; }
-.fs td .t { color: var(--muted); }
-.fs td sup { color: var(--muted); }
-.fs td.miss { color: var(--muted); }
-.fs tr.hard th, .fs tr.hard td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-.fs-notes { color: var(--muted); font-size: .85rem; margin: .5rem 0 0; padding-left: 1.2rem; }
-@media (prefers-reduced-motion: no-preference) { .shot img { transition: opacity .2s ease; } }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 48px 16px 64px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+
+header { max-width: 46rem; }
+.kicker { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+h1 { margin: 0; font-size: clamp(28px, 4.2vw, 40px); line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 16px 0 0; font-size: 18px; color: var(--ink-2); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1px; margin: 40px 0 8px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stat { background: var(--bg); padding: 20px; }
+.stat h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.stat .big { margin: 8px 0 4px; font-size: 36px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat .big small { font-size: 18px; font-weight: 500; color: var(--ink-2); }
+.stat p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.stat p b { color: var(--ink); font-weight: 600; }
+.fine { margin: 0; font-size: 14px; color: var(--ink-2); }
+
+section { margin-top: 64px; }
+section > h2 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 650; }
+section > .intro { margin: 8px 0 24px; max-width: 46rem; color: var(--ink-2); }
+
+.briefs { display: grid; gap: 32px; }
+.brief h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.brief h3 span { font-weight: 400; color: var(--ink-2); }
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+figure { margin: 0; }
+figure a { display: block; border-radius: 8px; overflow: hidden; background: #0c0c0c; border: 1px solid var(--line); }
+figure img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+figure a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+figcaption b { color: var(--ink); font-weight: 600; }
+figcaption .score { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+figure.qwen figcaption .score { color: var(--accent); }
+.empty { display: grid; place-items: center; aspect-ratio: 16 / 10; border: 1px dashed var(--line); border-radius: 8px; font-size: 14px; color: var(--ink-2); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th { background: var(--surface); font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+tbody th { font-weight: 400; min-width: 16rem; }
+tbody th code { font: 600 14px var(--mono); color: var(--ink); }
+tbody th span { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+td { white-space: nowrap; }
+td .sub { display: block; font-size: 13px; color: var(--ink-2); }
+td.qwen { color: var(--ink); }
+td.ratio { font-weight: 600; }
+tfoot td { background: var(--surface); font-weight: 600; }
+.notes { margin: 12px 0 0; padding-left: 20px; font-size: 14px; color: var(--ink-2); max-width: 60rem; }
+.notes li + li { margin-top: 4px; }
+sup { font-size: 11px; color: var(--ink-2); }
+
+.tried { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); max-width: 52rem; }
+.tried li { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.tried li b { font-weight: 600; }
+.tried li span { color: var(--ink-2); }
+
+footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 24px; font-size: 14px; color: var(--ink-2); }
+footer h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
+footer ul { margin: 0; padding-left: 18px; }
+footer li + li { margin-top: 4px; }
+
+@media (max-width: 720px) {
+  .wrap { padding-top: 32px; }
+  .shots { grid-template-columns: 1fr; }
+  .tried li { grid-template-columns: 1fr; gap: 4px; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
   <header>
-    <h1>Qwen on one DGX Spark vs Claude Opus 5.5</h1>
-    <p class="lede">A local coding agent (Qwen3.8-Flash-Next on vLLM, driven by OpenCode with a harness kit) against Claude Opus 5.5 on the same tasks: full-stack coding scored by hidden tests, and one-shot front-end briefs where Opus's page stays on the left and you page through the local runs on the right with the arrows, the slider or your keyboard. Method and caveats in the <a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark">repository</a>.</p>
+    <p class="kicker" id="updated">Benchmark</p>
+    <h1>A local Qwen on one DGX Spark against Claude Opus 5.5</h1>
+    <p class="lede">Qwen3.8-Flash-Next, served by vLLM on the Spark and driven by OpenCode with a small harness kit, got the same tasks as Opus 5.5. The target: Opus's quality in at most twice its time. Coding meets it; visual front-end work does not yet.</p>
   </header>
 
+  <div class="stats" id="stats" aria-live="polite">
+    <article class="stat"><h2>Full-stack coding</h2><p class="big">&nbsp;</p><p>&nbsp;</p></article>
+    <article class="stat"><h2>Real-repository features</h2><p class="big">&nbsp;</p><p>&nbsp;</p></article>
+    <article class="stat"><h2>Front-end briefs</h2><p class="big">&nbsp;</p><p>&nbsp;</p></article>
+  </div>
+  <p class="fine">Qwen figures are the live configuration (kit v10 + lint rule), one session at a time; times are the median of its 1 to 3 runs per case.</p>
+
+  <section aria-labelledby="fe-title">
+    <h2 id="fe-title">Front-end briefs</h2>
+    <p class="intro">One prompt each, no follow-up. Scores are 1 to 10 from Opus 5.5 as judge, which knows which model built each page, so look for yourself: every image opens the page it shows.</p>
+    <div class="briefs" id="briefs"></div>
+  </section>
+
   <section aria-labelledby="fs-title">
-    <h2 class="sec" id="fs-title">Full-stack coding, scored by hidden tests</h2>
-    <p class="lede">Each case is a brief or a change request; deterministic tests the agent never sees start the app the way its README says, call the API, restart it and drive the UI in a real browser. Cells show the share of hidden checks passed and the wall-clock time, with the multiple of Opus's time; repeated runs are listed in the order they ran. "One at a time" runs had the GPU to themselves and compare directly with Opus; "two at once" runs shared it with another session, which slows decoding by about a quarter. Shaded rows are the three hardest cases. Raw data: <a href="results/data/fullstack_runs.json">fullstack_runs.json</a>.</p>
-    <div class="fs-wrap"><table class="fs" id="fs"></table></div>
-    <ol class="fs-notes" id="fs-notes"></ol>
+    <h2 id="fs-title">Full-stack coding</h2>
+    <p class="intro">Each case is a brief or a change request. Tests the agent never sees start the app as its README says, call the API, restart it and drive the UI in a real browser; the score is the share of those checks passed.</p>
+    <div class="table-wrap"><table id="fs"><caption class="sr">Full-stack coding: hidden-test score and time, Opus 5.5 against Qwen</caption></table></div>
+    <ol class="notes" id="fs-notes"></ol>
   </section>
 
   <section aria-labelledby="rr-title">
-    <h2 class="sec" id="rr-title">Feature requests in real repositories</h2>
-    <p class="lede">Each agent gets a real open-source repository at the commit before a merged pull request (merged after June 2026, past the models' training data) and a feature request. The pull request's own tests, which the agent never sees, decide whether the feature works; the wider test suite around the change checks nothing broke. Cells show that score, the wall-clock time and the size of the change, with a link to the full diff to compare against the upstream pull request, and whether the changed files pass the repository's own lint, format and type checks (ruff for sqlglot, attrs and Click; eslint, prettier and tsc for Hono; biome and the stacked-comment check for Zod), which its tests do not run. Where an arm ran twice, both runs are shown. Raw data: <a href="results/data/realrepo_runs.json">realrepo_runs.json</a>.</p>
-    <div class="fs-wrap"><table class="fs" id="rr"></table></div>
-    <ol class="fs-notes" id="rr-notes"></ol>
+    <h2 id="rr-title">Feature requests in real repositories</h2>
+    <p class="intro">An open-source repository at the commit before a merged pull request (merged after the models' training data), plus the feature it added. The pull request's own tests decide; the repository's lint, format and type checks run on the changed files too.</p>
+    <div class="table-wrap"><table id="rr"><caption class="sr">Real-repository feature requests: score, time and code checks, Opus 5.5 against Qwen</caption></table></div>
+    <ol class="notes" id="rr-notes"></ol>
   </section>
 
-  <section aria-labelledby="vis-title">
-    <h2 class="sec" id="vis-title">One-shot front-end briefs, judged by Opus</h2>
-    <p class="lede">Scores are 1–10 from a not-blind Opus judge, so judge for yourself.</p>
+  <section aria-labelledby="tried-title">
+    <h2 id="tried-title">Tried, and not better</h2>
+    <p class="intro">Same model, same tasks; each was measured against the live configuration and dropped.</p>
+    <ul class="tried">
+      <li><b>DeepSeek Harness 0.2</b><span>Slower on 7 of 10 coding cases and 0.90 on hidden tests; it ended one session early, mid-task.</span></li>
+      <li><b>Thinking off after the plan</b><span>One run matched Opus's time, the next took 2.9 times as long while looping on failing tests; front-end scores fell to 6.3.</span></li>
+      <li><b>Low thinking from the first request</b><span>0.93 on hidden tests at 1.5 times Opus's time, against 0.96 at 1.3 times.</span></li>
+      <li><b>Best of two drafts, critic picks</b><span>No gain: the drafts were close and the critic sometimes picked the weaker one.</span></li>
+      <li><b>Other harnesses, same kit</b><span>Qwen Code, Pi and oh-my-pi averaged 6.8 to 7.3 on the front-end briefs, against 7.4 for OpenCode.</span></li>
+    </ul>
   </section>
 
-  <div class="bar">
-    <nav class="tabs" role="tablist" aria-label="Brief" id="tabs"></nav>
-    <div class="sort" role="group" aria-label="Order of the local runs">
-      <button type="button" data-order="newest" aria-pressed="true">Newest first</button>
-      <button type="button" data-order="best" aria-pressed="false">Best first</button>
+  <footer>
+    <div>
+      <h2>How it was measured</h2>
+      <ul>
+        <li>Opus 5.5 ran as a Claude Code subagent with the same brief and the same 45-minute limit.</li>
+        <li>Qwen ran alone on the Spark, one session at a time.</li>
+        <li>Coding scores come from tests the agent never saw; front-end scores from a judge that was not blind.</li>
+      </ul>
     </div>
-  </div>
-
-  <section class="bench">
-    <article class="pane">
-      <h2>Reference</h2>
-      <div class="shot"><img id="ref-img" alt=""><span class="badge" id="ref-badge">Opus 5.5</span></div>
-      <dl class="meta" id="ref-meta"></dl>
-    </article>
-    <article class="pane" aria-live="polite">
-      <h2>Local runs</h2>
-      <div class="shot"><img id="run-img" alt=""><span class="badge" id="run-badge"></span></div>
-      <div class="nav">
-        <button id="prev" aria-label="Previous run">&#8592;</button>
-        <input type="range" id="slider" min="0" max="0" value="0" aria-label="Choose a run">
-        <button id="next" aria-label="Next run">&#8594;</button>
-        <span class="pos" id="pos"></span>
-      </div>
-      <dl class="meta" id="run-meta"></dl>
-    </article>
-  </section>
-
-  <section class="charts" aria-label="Charts">
-    <img src="results/charts/bonsai_quality_vs_time.png" alt="Bonsai brief: score against minutes for every run">
-    <img src="results/charts/best_per_brief.png" alt="Best score per brief and setup">
-    <img src="results/charts/decode_speed.png" alt="Decode speed per model">
-  </section>
-
-  <footer>Pages, screenshots and data: <a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark/tree/main/results">results/</a>. "Finished" is when the agent stopped, Berlin time.</footer>
-</div>
+    <div>
+      <h2>More</h2>
+      <ul>
+        <li><a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark#readme">Every version and run, with caveats</a></li>
+        <li>Data: <a href="results/data/fullstack_runs.json">coding</a>, <a href="results/data/realrepo_runs.json">real repositories</a>, <a href="results/data/visual_runs.json">front-end briefs</a></li>
+        <li><a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark/tree/main/harness">The harness kit</a> and its <a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark/tree/main/harness/installers">one-click installers</a></li>
+      </ul>
+    </div>
+  </footer>
+</main>
 
 <script>
 (function () {
-  const BRIEFS = ["Bonsai", "Lighthouse", "Dashboard", "Windmill"];
-  const slug = (run) => run.split(" · ").slice(1).join(" · ").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  const shot = (r) => `results/screenshots/${r.brief.toLowerCase()}/${slug(r.run)}/desktop-1.png`;
-  const app = (r) => `results/apps/${r.brief.toLowerCase()}/${slug(r.run)}/`;
-  let runs = [], brief = "Bonsai", list = [], i = 0, order = "newest";
-  try { if (localStorage.getItem("run-order") === "best") order = "best"; } catch (e) {}
-  const when = (r) => r.finished ? new Date(r.finished).toLocaleString("en-GB", { timeZone: "Europe/Berlin", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "not recorded";
-
-  function meta(dl, r) {
-    dl.textContent = "";
-    const rows = [
-      ["Score", null],
-      ["Time", r.minutes.toFixed(1) + " min" + (r.outcome === "timeout" ? " (hit the limit)" : "")],
-      ["Finished", when(r)],
-      ["Harness", r.kit + (r.attempt && !["ref", "best"].includes(r.attempt) ? " · run " + r.attempt : r.attempt === "best" ? " · picked" : "")],
-      ["Shows", r.note],
-    ];
-    for (const [k, v] of rows) {
-      const dt = document.createElement("dt"); dt.textContent = k;
-      const dd = document.createElement("dd");
-      if (k === "Score") {
-        const s = document.createElement("span"); s.className = "score"; s.textContent = r.score.toFixed(1);
-        const of = document.createElement("small"); of.textContent = " / 10";
-        s.appendChild(of); dd.appendChild(s);
-        if (r.outcome !== "done") { const p = document.createElement("span"); p.className = "pill bad"; p.textContent = r.outcome; dd.append(" ", p); }
-      } else dd.textContent = v;
-      dl.append(dt, dd);
-    }
-    const dt = document.createElement("dt"); dt.textContent = "Page";
-    const dd = document.createElement("dd"); const a = document.createElement("a"); a.href = app(r); a.textContent = "open it live"; a.target = "_blank"; a.rel = "noopener";
-    dd.appendChild(a); dl.append(dt, dd);
-  }
-
-  function showRun() {
-    const r = list[i];
-    const img = document.getElementById("run-img");
-    if (!r) { img.removeAttribute("src"); document.getElementById("run-meta").textContent = ""; return; }
-    img.src = shot(r); img.alt = `${r.brief} page built by ${r.model} (${r.kit})`;
-    img.onerror = () => { img.removeAttribute("src"); img.alt = "No page was produced for this run"; };
-    document.getElementById("run-badge").textContent = r.model;
-    document.getElementById("slider").value = i;
-    document.getElementById("pos").textContent = `${i + 1} / ${list.length}`;
-    meta(document.getElementById("run-meta"), r);
-  }
-
-  function showBrief(b) {
-    brief = b;
-    document.querySelectorAll("#tabs button").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.brief === b)));
-    const all = runs.filter((r) => r.brief === b);
-    const ref = all.find((r) => r.model === "Opus 5.5");
-    const byTime = (p, q) => (q.finished || "").localeCompare(p.finished || "");
-    list = all.filter((r) => r.model !== "Opus 5.5").sort(order === "best" ? (p, q) => q.score - p.score || byTime(p, q) : byTime);
-    i = 0;
-    const refImg = document.getElementById("ref-img");
-    if (ref) { refImg.src = shot(ref); refImg.alt = `${b} page built by Opus 5.5`; meta(document.getElementById("ref-meta"), ref); }
-    const slider = document.getElementById("slider"); slider.max = Math.max(0, list.length - 1);
-    showRun();
-  }
-
-  document.querySelectorAll(".sort button").forEach((b) => {
-    b.setAttribute("aria-pressed", String(b.dataset.order === order));
-    b.addEventListener("click", () => {
-      order = b.dataset.order;
-      try { localStorage.setItem("run-order", order); } catch (e) {}
-      document.querySelectorAll(".sort button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      showBrief(brief);
-    });
-  });
-
-  const step = (d) => { if (!list.length) return; i = (i + d + list.length) % list.length; showRun(); };
-  document.getElementById("prev").addEventListener("click", () => step(-1));
-  document.getElementById("next").addEventListener("click", () => step(1));
-  document.getElementById("slider").addEventListener("input", (e) => { i = Number(e.target.value); showRun(); });
-  document.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT") return;
-    if (e.key === "ArrowRight") step(1);
-    if (e.key === "ArrowLeft") step(-1);
-  });
-
-  const tabs = document.getElementById("tabs");
-  for (const b of BRIEFS) {
-    const t = document.createElement("button"); t.role = "tab"; t.dataset.brief = b; t.textContent = b;
-    t.addEventListener("click", () => showBrief(b)); tabs.appendChild(t);
-  }
-
+  const OPUS = "Opus 5.5 (Claude Code subagent)";
+  const LIVE_FS = "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial";
+  const LIVE_RR = "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule";
+  const LIVE_KIT = "kit v10 + lint rule";
+  const BRIEFS = {
+    Bonsai: "pixel-art bonsai in the wind",
+    Lighthouse: "pixel-art lighthouse at night",
+    Windmill: "pixel-art windmill in a tulip field",
+    Dashboard: "personal finance dashboard",
+  };
   const CASES = {
-    "board-feature": "change request in an existing FastAPI + React + TypeScript app: a React state bug, then work-in-progress limits across migration, API, concurrency and an optimistic UI",
-    "splitter-feature": "change request in an existing app: a money bug, a feature, a schema migration, API and UI",
-    "notes-fullstack": "multi-user notes app: sessions, per-user privacy, keyset pagination, lost-update protection, idempotent retries, UI",
-    "plants-fullstack": "API, SQLite and web UI from a README, UI driven in a real browser",
+    "notes-fullstack": "multi-user notes app: sessions, privacy, pagination, lost-update protection, idempotent retries, UI",
+    "board-feature": "change request in a FastAPI + React app: a state bug, then work-in-progress limits end to end",
+    "splitter-feature": "change request in an existing app: a money bug, a feature, a migration, API and UI",
+    "plants-fullstack": "API, SQLite and web UI from a README",
     "habits-api": "standard-library HTTP and SQLite API from an empty folder",
-    "status-page": "static incident status page (mechanical checks only)",
+    "status-page": "static incident status page",
     "garden-feature": "feature in an existing TypeScript project",
-    "ringbuf-c": "C ring buffer, built with ASan and UBSan",
-    "wordfreq-cli": "Python CLI with an exact output contract",
-    "ledger-cents": "fix two money bugs in an existing Python module",
     "duration-module": "strict TypeScript module, signatures pinned by type tests",
+    "wordfreq-cli": "Python CLI with an exact output contract",
+    "ringbuf-c": "C ring buffer, built with ASan and UBSan",
+    "ledger-cents": "fix two money bugs in a Python module",
   };
-  const HARD = new Set(["board-feature", "splitter-feature", "notes-fullstack"]);
-  const ARMS = [
-    ["Opus 5.5 (Claude Code subagent)", "Opus 5.5"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10, serial", "kit v10 · one at a time"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking, serial", "kit v10 · low thinking · one at a time"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial", "kit v10 + lint rule · one at a time"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial", "kit v10 + lint rule · thinking off · one at a time"],
-    ["Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial", "DeepSeek Harness · low thinking · one at a time"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v8.5, serial", "kit v8.5 · one at a time"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v8.5", "kit v8.5 · two at once"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v9", "kit v9 · two at once"],
-  ];
-  function fullstack(rows) {
-    const table = document.getElementById("fs"), notes = document.getElementById("fs-notes");
-    const arms = ARMS.filter(([a]) => rows.some((r) => r.arm === a));
-    const at = (c, a) => rows.find((r) => r.case === c && r.arm === a);
-    const head = table.createTHead().insertRow();
-    for (const label of ["Case", ...arms.map(([, l]) => l)]) { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.appendChild(th); }
-    const body = table.createTBody();
-    const order = Object.keys(CASES).filter((c) => rows.some((r) => r.case === c));
-    let n = 0;
-    for (const c of order) {
-      const tr = body.insertRow(); if (HARD.has(c)) tr.className = "hard";
-      const th = document.createElement("th"); th.scope = "row"; th.textContent = c;
-      const what = document.createElement("span"); what.textContent = CASES[c]; th.appendChild(what); tr.appendChild(th);
-      const opus = at(c, ARMS[0][0]);
-      for (const [a] of arms) {
-        const td = tr.insertCell(), runs = rows.filter((r) => r.case === c && r.arm === a);
-        if (!runs.length) { td.className = "miss"; td.textContent = "–"; td.title = "not run"; continue; }
-        runs.forEach((r, k) => {
-          if (k) td.appendChild(document.createElement("br"));
-          const min = (r.seconds / 60).toFixed(1);
-          td.append(r.score == null ? "pending" : Number(r.score).toFixed(2).replace(/0$/, ""), " ");
-          const t = document.createElement("span"); t.className = "t";
-          t.textContent = `in ${min} min` + (opus && a !== ARMS[0][0] ? ` · ${(r.seconds / opus.seconds).toFixed(1)}×` : "");
-          td.appendChild(t);
-          if (r.note) { const li = document.createElement("li"); li.textContent = `${c}, ${ARMS.find(([x]) => x === a)[1]}: ${r.note}.`; notes.appendChild(li); const sup = document.createElement("sup"); sup.textContent = " " + ++n; td.appendChild(sup); }
-        });
-      }
-    }
-  }
   const RR_CASES = {
-    "sqlglot-alter-options": "sqlglot (SQL parser and transpiler, Python): MySQL ALTER TABLE options between actions",
-    "hono-jwt-realm": "Hono (web framework, TypeScript): a realm option for the jwt and jwk middleware, with quote escaping",
-    "hono-pretty-json-types": "Hono: prettyJSON formats every JSON media type (+json), and only those",
-    "attrs-ne-validator": "attrs (classes without boilerplate, Python): an ne() validator like lt, le, ge and gt",
-    "click-envvar-hint": "Click (CLI toolkit, Python): env var hints for sequences and empty values",
-    "zod-size-bounds": "Zod (schema validation, TypeScript monorepo): array, set and map size bounds fail before any element is parsed",
+    "zod-size-bounds": "Zod: size bounds fail before any element is parsed",
+    "sqlglot-alter-options": "sqlglot: MySQL ALTER TABLE options between actions",
+    "hono-jwt-realm": "Hono: a realm option for the jwt and jwk middleware",
+    "attrs-ne-validator": "attrs: an ne() validator like lt, le, ge and gt",
+    "click-envvar-hint": "Click: env var hints for sequences and empty values",
+    "hono-pretty-json-types": "Hono: prettyJSON formats every +json media type",
   };
-  const RR_ARMS = [
-    ["Upstream pull request", "Upstream PR"],
-    ["Opus 5.5 (Claude Code subagent)", "Opus 5.5"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10", "kit v10"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10, low thinking", "kit v10 · low thinking"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule", "kit v10 + lint rule"],
-    ["Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan", "kit v10 + lint rule · thinking off"],
-  ];
-  function realrepo(rows) {
-    const table = document.getElementById("rr"), notes = document.getElementById("rr-notes");
-    let n = 0;
-    const head = table.createTHead().insertRow();
-    for (const label of ["Case", ...RR_ARMS.map(([, l]) => l)]) { const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.appendChild(th); }
-    const body = table.createTBody();
-    for (const c of Object.keys(RR_CASES)) {
-      const tr = body.insertRow();
-      const th = document.createElement("th"); th.scope = "row";
-      const pr = rows.find((r) => r.case === c);
-      const a = document.createElement("a"); a.href = pr ? pr.pr : "#"; a.textContent = c; th.appendChild(a);
-      const what = document.createElement("span"); what.textContent = RR_CASES[c]; th.appendChild(what); tr.appendChild(th);
-      const opus = rows.find((r) => r.case === c && r.arm === RR_ARMS[1][0]);
-      for (const [arm, label] of RR_ARMS) {
-        const td = tr.insertCell(), runs = rows.filter((x) => x.case === c && x.arm === arm);
-        if (!runs.length) { td.className = "miss"; td.textContent = "–"; td.title = "not run: the case was added after this arm"; continue; }
-        runs.forEach((r, k) => {
-        if (k) { td.appendChild(document.createElement("br")); td.appendChild(document.createElement("br")); }
-        if (r.seconds != null) {
-          td.append(r.score == null ? "pending" : Number(r.score).toFixed(2).replace(/0$/, ""), " ");
-          const t = document.createElement("span"); t.className = "t";
-          t.textContent = `in ${(r.seconds / 60).toFixed(1)} min` + (opus && arm !== RR_ARMS[1][0] ? ` · ${(r.seconds / opus.seconds).toFixed(1)}×` : "");
-          td.appendChild(t); td.appendChild(document.createElement("br"));
-        }
-        const d = document.createElement("a"); d.href = r.diff; d.textContent = `+${r.added} −${r.removed}, ${r.files} files`;
-        td.appendChild(d);
-        if (r.gates) {
-          const g = document.createElement("span"); g.className = "t";
-          g.textContent = r.gates.ok ? "lint, format, types pass" : `fails ${r.gates.failed.join("; ")}`;
-          td.append(document.createElement("br"), g);
-        }
-        if (r.note) {
-          const li = document.createElement("li"); li.textContent = `${c}, ${label}${runs.length > 1 ? `, run ${k + 1}` : ""}: ${r.note}.`; notes.appendChild(li);
-          const sup = document.createElement("sup"); sup.textContent = " " + ++n; td.appendChild(sup);
-        }
-        });
-      }
-    }
+
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const score = (x) => x.toFixed(2);
+  const mins = (s) => (s / 60).toFixed(1) + " min";
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) { if (k.startsWith("aria-")) n.setAttribute(k, v); else n[k] = v; }
+    n.append(...kids);
+    return n;
+  };
+
+  // One line per case: Opus's run and the live configuration's runs (mean score, median time).
+  function compare(rows, live, cases) {
+    return Object.keys(cases).map((c) => {
+      const opus = rows.find((r) => r.case === c && r.arm === OPUS);
+      const runs = rows.filter((r) => r.case === c && r.arm === live && r.seconds != null && r.score != null);
+      if (!opus || !runs.length) return null;
+      const secs = median(runs.map((r) => r.seconds));
+      return { c, opus, runs, last: runs[runs.length - 1], score: mean(runs.map((r) => r.score)), secs, ratio: secs / opus.seconds };
+    }).filter(Boolean);
   }
-  fetch("results/data/realrepo_runs.json").then((r) => r.json()).then(realrepo).catch(() => {});
+  const totalRatio = (lines) => lines.reduce((t, l) => t + l.secs, 0) / lines.reduce((t, l) => t + l.opus.seconds, 0);
 
-  fetch("results/data/fullstack_runs.json").then((r) => r.json()).then(fullstack)
-    .catch(() => { document.getElementById("fs-notes").textContent = "Could not load results/data/fullstack_runs.json."; });
+  function stat(i, big, small, text) {
+    const card = document.querySelectorAll("#stats .stat")[i];
+    const b = card.querySelector(".big"); b.textContent = big; if (small) b.append(" ", el("small", { textContent: small }));
+    card.querySelector("p:last-child").innerHTML = text;
+  }
 
-  fetch("results/data/visual_runs.json").then((r) => r.json()).then((data) => {
-    runs = data.map((r) => ({ ...r, minutes: Number(r.minutes), score: Number(r.score) }));
-    document.querySelectorAll("#tabs button").forEach((t) => { t.hidden = !runs.some((r) => r.brief === t.dataset.brief); });
-    const hash = decodeURIComponent(location.hash.slice(1));
-    showBrief(BRIEFS.includes(hash) ? hash : "Bonsai");
-  }).catch(() => { document.getElementById("run-meta").textContent = "Could not load results/data/visual_runs.json."; });
+  function table(id, head, lines, cells, foot) {
+    const t = document.getElementById(id);
+    const hr = t.createTHead().insertRow();
+    head.forEach((h) => hr.appendChild(el("th", { scope: "col", textContent: h })));
+    const body = t.createTBody();
+    lines.forEach((l) => { const tr = body.insertRow(); cells(l).forEach((c) => tr.appendChild(c)); });
+    if (foot) { const tr = t.createTFoot().insertRow(); foot.forEach((c) => tr.appendChild(c)); }
+  }
+  const caseCell = (name, what, href) => el("th", { scope: "row" }, href ? el("a", { href, target: "_blank", rel: "noopener" }, el("code", { textContent: name })) : el("code", { textContent: name }), el("span", { textContent: what }));
+  const valCell = (sc, secs, sub, cls) => { const td = el("td", { className: cls || "" }, `${score(sc)} · ${mins(secs)}`); if (sub) td.append(el("span", { className: "sub", textContent: sub })); return td; };
+  const ratioCell = (r) => { const td = el("td", { className: "ratio", textContent: r.toFixed(1) + "×" }); if (r > 2) td.append(el("span", { className: "sub", textContent: "over the 2× target" })); return td; };
+  const runsLabel = (n) => n === 1 ? "1 run" : `${n} runs`;
+
+  function coding(rows) {
+    const lines = compare(rows, LIVE_FS, CASES);
+    const passed = lines.filter((l) => l.score === 1).length, ratio = totalRatio(lines);
+    stat(0, `${passed} / ${lines.length}`, "cases", `pass every hidden test, at <b>${ratio.toFixed(1)}×</b> Opus's time`);
+    table("fs", ["Case", "Opus 5.5", "Qwen", "Time vs Opus"], lines, (l) => [
+      caseCell(l.c, CASES[l.c]),
+      valCell(l.opus.score, l.opus.seconds),
+      valCell(l.score, l.secs, runsLabel(l.runs.length), "qwen"),
+      ratioCell(l.ratio),
+    ], [el("td", { textContent: "All cases" }), el("td", { textContent: mins(lines.reduce((t, l) => t + l.opus.seconds, 0)) }),
+        el("td", { textContent: mins(lines.reduce((t, l) => t + l.secs, 0)) }), el("td", { textContent: ratio.toFixed(1) + "×" })]);
+  }
+
+  function realrepo(rows) {
+    const lines = compare(rows, LIVE_RR, RR_CASES);
+    const done = lines.filter((l) => l.score === 1).length, ratio = totalRatio(lines);
+    stat(1, `${done} / ${lines.length}`, "features", `pass every pull-request test in all runs, at <b>${ratio.toFixed(1)}×</b> Opus's time`);
+    const notes = document.getElementById("rr-notes"); let n = 0;
+    table("rr", ["Feature request", "Opus 5.5", "Qwen", "Time vs Opus", "Lint, format, types"], lines, (l) => {
+      const q = valCell(l.score, l.secs, runsLabel(l.runs.length), "qwen");
+      q.querySelector(".sub").append(" · ", el("a", { href: l.last.diff, textContent: "latest diff" }));
+      if (l.last.note) { notes.appendChild(el("li", { textContent: `${l.c}, latest run: ${l.last.note}.` })); q.append(el("sup", { textContent: " " + ++n })); }
+      const g = l.last.gates;
+      return [caseCell(l.c, RR_CASES[l.c], l.opus.pr), valCell(l.opus.score, l.opus.seconds), q, ratioCell(l.ratio),
+              el("td", { textContent: !g ? "not run" : g.ok ? "pass" : "fails " + g.failed.join(", ") })];
+    });
+  }
+
+  function frontend(rows) {
+    const slug = (run) => run.split(" · ").slice(1).join(" · ").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const path = (kind, r) => `results/${kind}/${r.brief.toLowerCase()}/${slug(r.run)}/`;
+    const fig = (r, who, cls) => el("figure", { className: cls },
+      el("a", { href: path("apps", r), target: "_blank", rel: "noopener", "aria-label": `Open the ${r.brief.toLowerCase()} page ${who} built` },
+        el("img", { src: path("screenshots", r) + "desktop-1.png", alt: `${r.brief} page built by ${who}`, width: 1280, height: 800, loading: "lazy", decoding: "async" })),
+      el("figcaption", {}, el("span", {}, el("b", { textContent: who }), ` · ${Number(r.minutes).toFixed(1)} min`), el("span", { className: "score", textContent: Number(r.score).toFixed(1) })));
+    const wrap = document.getElementById("briefs"), live = [], opus = [];
+    for (const [brief, what] of Object.entries(BRIEFS)) {
+      const ref = rows.find((r) => r.brief === brief && r.model === "Opus 5.5");
+      const runs = rows.filter((r) => r.brief === brief && r.kit === LIVE_KIT).sort((a, b) => a.attempt.localeCompare(b.attempt));
+      if (!ref || !runs.length) continue;
+      opus.push(Number(ref.score)); runs.forEach((r) => live.push(Number(r.score)));
+      const shots = el("div", { className: "shots" }, fig(ref, "Opus 5.5"), ...runs.slice(0, 2).map((r, k) => fig(r, `Qwen, run ${k + 1}`, "qwen")));
+      if (runs.length < 2) shots.append(el("div", { className: "empty", textContent: "one run" }));
+      wrap.appendChild(el("article", { className: "brief" }, el("h3", {}, brief, el("span", { textContent: ", " + what })), shots));
+    }
+    const leads = Object.keys(BRIEFS).filter((b) => { const ref = rows.find((r) => r.brief === b && r.model === "Opus 5.5"); const best = Math.max(...rows.filter((r) => r.brief === b && r.kit === LIVE_KIT).map((r) => Number(r.score))); return ref && Number(ref.score) > best; }).length;
+    stat(2, mean(live).toFixed(1), `vs ${mean(opus).toFixed(1)}`, `mean judge score over ${live.length} runs of ${opus.length} briefs; Opus scores higher on <b>${leads} of ${opus.length}</b>`);
+    const last = rows.map((r) => r.finished).filter(Boolean).sort().pop();
+    if (last) document.getElementById("updated").textContent = "Benchmark · last run " + new Date(last).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  const load = (f) => fetch(`results/data/${f}`).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+  load("fullstack_runs.json").then(coding).catch(() => document.getElementById("fs-notes").append(el("li", { textContent: "Could not load the coding results." })));
+  load("realrepo_runs.json").then(realrepo).catch(() => document.getElementById("rr-notes").append(el("li", { textContent: "Could not load the repository results." })));
+  load("visual_runs.json").then(frontend).catch(() => document.getElementById("briefs").append(el("p", { textContent: "Could not load the front-end results." })));
 })();
 </script>
 </body>
