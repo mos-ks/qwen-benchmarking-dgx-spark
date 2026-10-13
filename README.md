@@ -357,6 +357,7 @@ the compiler anyway. For its measurements Opus downloaded esbuild into a folder 
 | Hardware | 1x NVIDIA DGX Spark (GB10 Grace-Blackwell, 128 GB unified memory, aarch64) |
 | Serving | vLLM (OpenAI-compatible API), served name `qwen3-coder` whatever the model; settings per model in [`serving/`](serving/README.md) |
 | Harness | [OpenCode](https://opencode.ai) 1.18 in server mode (its HTTP API, the path a user's tools take) |
+| Laptop install | [One-click installers](harness/installers/README.md) for Windows, Linux and macOS: OpenCode and the kit on the laptop, the model on the Spark |
 | Reference | Claude Opus 5.5 as a Claude Code subagent, same brief, same 45-minute limit, allowed to screenshot its page |
 | Models | Qwen3-Coder-Next NVFP4 (80B / 3B active), Qwen3.8-27B NVFP4 + MTP-3 (dense), Qwen3.6-35B-A3B NVFP4 + MTP-3 (NVIDIA build), Qwen3.8-Flash-Next NVFP4 (125B / 6B active, in progress) |
 
