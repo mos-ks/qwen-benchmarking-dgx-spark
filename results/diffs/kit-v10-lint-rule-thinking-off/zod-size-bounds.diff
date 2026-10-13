@@ -1,0 +1,302 @@
+diff --git a/packages/zod/src/v4/core/api.ts b/packages/zod/src/v4/core/api.ts
+index 962a04b6..c217d4e6 100644
+--- a/packages/zod/src/v4/core/api.ts
++++ b/packages/zod/src/v4/core/api.ts
+@@ -1750,7 +1750,7 @@ export function describe<T>(description: string): checks.$ZodCheck<T> {
+       registries.globalRegistry.add(inst, { ...existing, description });
+     },
+   ];
+-  ch._zod.check = () => {}; // no-op check
++  ch._zod.check = checks.NOOP_CHECK; // no-op check
+   return ch;
+ }
+ 
+@@ -1763,7 +1763,7 @@ export function meta<T>(metadata: registries.GlobalMeta): checks.$ZodCheck<T> {
+       registries.globalRegistry.add(inst, { ...existing, ...metadata });
+     },
+   ];
+-  ch._zod.check = () => {}; // no-op check
++  ch._zod.check = checks.NOOP_CHECK; // no-op check
+   return ch;
+ }
+ 
+diff --git a/packages/zod/src/v4/core/checks.ts b/packages/zod/src/v4/core/checks.ts
+index 02383796..600e76a3 100644
+--- a/packages/zod/src/v4/core/checks.ts
++++ b/packages/zod/src/v4/core/checks.ts
+@@ -35,6 +35,7 @@ export const $ZodCheck: core.$constructor<$ZodCheck<any>> = /*@__PURE__*/ core.$
+     inst._zod ??= {} as any;
+     inst._zod.def = def;
+     inst._zod.onattach ??= [];
++    inst._zod.check = NOOP_CHECK;
+   }
+ );
+ 
+@@ -50,6 +51,118 @@ const _whenHasLength = (payload: schemas.ParsePayload): boolean => {
+   return !util.nullish(val) && (val as any).length !== undefined;
+ };
+ 
++// the body $ZodCheck's init installs as the stock check; describe()/meta() share it. a factory whose check writes assigns its own, so identity is what a precheck trusts
++export function NOOP_CHECK(): void {}
++
++// an upper size bound that may run before a container parses its elements, else undefined
++// a size check's upper bound — the number a container of the measured kind is compared against — or undefined when the check is no such bound or cannot be trusted ahead of the run: a check whose factory assigned a body may write, gate or abort, and only the stock no-op body is inert
++function upperSizeBound(check: $ZodCheck<never>): number | undefined {
++  const def = check._zod.def;
++  switch (def.check) {
++    case "max_length":
++      return (def as $ZodCheckMaxLengthDef).maximum;
++    case "length_equals":
++      return (def as $ZodCheckLengthEqualsDef).length;
++    case "max_size":
++      return (def as $ZodCheckMaxSizeDef).maximum;
++    case "size_equals":
++      return (def as $ZodCheckSizeEqualsDef).size;
++    // a check function or a custom `when` reads the live payload for later checks, exactly like overwrite; neither may lead the run
++    case "custom":
++      return (check._zod as unknown as { check?: unknown }).check || def.when !== undefined ? undefined : 0;
++    case "string_format": {
++      const formatDef = def as $ZodCheckStringFormatDef;
++      if (def.when !== undefined) return undefined;
++      // a normalizing format hands later checks a new value; a pure matcher does not
++      if (formatDef.format === "url" || !formatDef.pattern) return undefined;
++      return 0;
++    }
++    default:
++      return undefined;
++  }
++}
++
++// a bound leads only while the whole run is inert: the init-installed body, no custom gate, no abort, no custom message
++function inert(check: $ZodCheck<never>): boolean {
++  const def = check._zod.def;
++  if (def.error || def.abort) return false;
++  if (def.when !== undefined && !isDefaultWhen(def.when)) return false;
++  return (check._zod as unknown as { check?: unknown }).check === NOOP_CHECK;
++}
++
++/** @internal The size/length defaults init installs as a check's `when`; compile.ts tells them from a custom gate. */
++export function isDefaultWhen(when: unknown): when is (payload: schemas.ParsePayload) => boolean {
++  return when === _whenHasSize || when === _whenHasLength;
++}
++
++// whether the init-installed size/length gate would let this check run on the value: non-nullish with the measured dimension
++function gatePasses(type: "length" | "size", value: unknown): boolean {
++  if (value == null) return false;
++  const count = (value as any)[type];
++  return count !== undefined;
++}
++
++// the runtime measures the same way — size checks read `.size` unguarded — so a throwing getter fails both paths alike
++function overBound(type: "length" | "size", input: unknown, maximum: number): boolean {
++  const count = type === "length" ? (input as util.HasLength).length : (input as util.HasSize).size;
++  return count > maximum;
++}
++
++// a leading upper size bound, plus the checks that would re-report it: the parse pushes it before the elements run, and the run drops these so no copy lands twice
++export interface LeadingSizeBound {
++  maximum: number;
++  exact: boolean;
++  skip: ReadonlySet<$ZodCheck<never>>;
++}
++
++// the first leading upper size bound of `checks`, or undefined. the bound only leads while every check ahead of it is precheckable; the first writer, custom `when`, custom message, `abort` or async body ends the run: everything after it may see a value an earlier check changed
++export function leadingSizeBound(
++  checks: readonly $ZodCheck<never>[] | undefined,
++  type: "length" | "size",
++  input: unknown
++): LeadingSizeBound | undefined {
++  if (!checks || checks.length === 0) return undefined;
++  for (const check of checks) {
++    if (!inert(check)) return undefined;
++    const maximum = upperSizeBound(check);
++    if (maximum === undefined) return undefined;
++    // a stock check runs whenever init's gate passes; a factory may install its own `when` on a size kind, and then only that gate decides
++    const def = check._zod.def;
++    const gated = def.when !== undefined ? (def.when as (payload: schemas.ParsePayload) => boolean)({ value: input } as any) : gatePasses(type, input);
++    if (maximum > 0 && gated && overBound(type, input, maximum)) {
++      const exact = check._zod.def.check === "length_equals" || check._zod.def.check === "size_equals";
++      const skip = new Set<$ZodCheck<never>>([check]);
++      for (const later of checks) {
++        if (!skip.has(later) && equivalentBound(check._zod.def, later._zod.def)) skip.add(later);
++      }
++      return { maximum, exact, skip };
++    }
++  }
++  return undefined;
++}
++
++// a check that would report this bound again: same kind of bound, same limit; the exact flag distinguishes size()/length() from max()
++function equivalentBound(a: $ZodCheckDef, b: $ZodCheckDef): boolean {
++  if (a.check !== b.check) return false;
++  const left = boundValue(a);
++  return left !== undefined && left === boundValue(b);
++}
++
++function boundValue(def: $ZodCheckDef): number | undefined {
++  switch (def.check) {
++    case "max_length":
++      return (def as $ZodCheckMaxLengthDef).maximum;
++    case "length_equals":
++      return (def as $ZodCheckLengthEqualsDef).length;
++    case "max_size":
++      return (def as $ZodCheckMaxSizeDef).maximum;
++    case "size_equals":
++      return (def as $ZodCheckSizeEqualsDef).size;
++    default:
++      return undefined;
++  }
++}
++
+ ///////////////////////////////////////
+ /////      $ZodCheckLessThan      /////
+ ///////////////////////////////////////
+diff --git a/packages/zod/src/v4/core/compile.ts b/packages/zod/src/v4/core/compile.ts
+index 72b729c7..c0518f5a 100644
+--- a/packages/zod/src/v4/core/compile.ts
++++ b/packages/zod/src/v4/core/compile.ts
+@@ -1,4 +1,5 @@
+ import type * as checks from "./checks.js";
++import { isDefaultWhen, leadingSizeBound } from "./checks.js";
+ import type * as core from "./core.js";
+ import { $ZodAsyncError } from "./core.js";
+ import { Doc } from "./doc.js";
+@@ -970,6 +971,24 @@ function generateCheck(
+     throw new ZodCompileUnsupportedError(`coercion (z.coerce.${type}())`);
+   }
+ 
++  // Mirror the runtime's leading size gate for arrays, sets and maps: a container past its leading upper bound rejects before any element is parsed.
++  if (type === "array" || type === "set" || type === "map") {
++    const bound = leadingSizeBound(
++      def.checks,
++      type === "array" ? "length" : "size",
++      // probe with a container of the measured kind, matching the check's `when` gate for this type
++      type === "array" ? [] : type === "set" ? new Set() : new Map()
++    );
++    // an oversized container returns INVALID before its elements are touched; generated code cannot evaluate a custom `when`, so refuse the fast path when one could gate the bound
++    if (bound && def.checks?.some((ch) => ch._zod.def.when !== undefined && !isDefaultWhen(ch._zod.def.when))) {
++      throw new ZodCompileUnsupportedError(`check with a custom "when" condition`);
++    }
++    if (bound) {
++      const count = `${accessor}.${type === "array" ? "length" : "size"}`;
++      doc.write(`if (${count} > ${bound.maximum}) return INVALID;`);
++    }
++  }
++
+   // A node builds its output when its caller reads one, or when it carries checks of its own, since a check reads what was built. One polarity for the whole walk: this is what the node does, and it is what its children are told they need.
+   const buildsValue = needsValue || !!def.checks?.length;
+   let typeAccessor: string | null;
+diff --git a/packages/zod/src/v4/core/schemas.ts b/packages/zod/src/v4/core/schemas.ts
+index 7f49e496..2347bedf 100644
+--- a/packages/zod/src/v4/core/schemas.ts
++++ b/packages/zod/src/v4/core/schemas.ts
+@@ -320,6 +320,24 @@ export const $ZodType: core.$constructor<$ZodType> = /*@__PURE__*/ core.$constru
+ 
+         return runChecks(result, checks, ctx);
+       };
++
++      // the parse runs the leading checks itself, so `run` reads the outcome back through this wrapper
++      const coreRun = inst._zod.run;
++      inst._zod.run = (payload, ctx) => {
++        leadingRan = undefined;
++        leadingBound = undefined;
++        const result = coreRun(payload, ctx);
++        const ran = leadingRan;
++        if (!ran) return result;
++        const drop = leadingBound;
++        leadingRan = undefined;
++        leadingBound = undefined;
++        const carried = checks.filter((ch) => !ran.includes(ch) && !(drop && drop.skip.has(ch)));
++        if (result instanceof Promise) {
++          return result.then((result) => (result.issues.length ? result : runChecks(result, carried, ctx)));
++        }
++        return result.issues.length ? result : runChecks(result, carried, ctx);
++      };
+     }
+   },
+   {
+@@ -1851,6 +1869,54 @@ function handleArrayResult(result: ParsePayload<any>, final: ParsePayload<any[]>
+   final.value[index] = result.value;
+ }
+ 
++// The issue shapes, keyed to match the corresponding check's push in checks.ts one-for-one.
++const SIZE_BOUND_ISSUES = {
++  array: { origin: "array", code: "too_big", inclusive: true },
++  set: { origin: "set", code: "too_big", inclusive: true },
++  map: { origin: "map", code: "too_big", inclusive: true },
++} as const;
++
++/*
++ * Fail an oversized array/set/map on its size bound before any element is parsed.
++ *
++ * A container parse can fail the input on its size bound before any element is parsed. The parse owns the
++ * payload, not the check list, so the decision travels through the two slots below: the $ZodType run wrapper
++ * reads them right after the core run returns and takes the pre-ran checks, and every check equivalent to the
++ * bound, out of that run.
++ *
++ * The probe runs every check of the leading run against a throwaway copy of the value and stops at the first
++ * one that reports an issue or writes the payload. checks.ts then decides whether the run leads: a check whose
++ * factory assigned its own body, an `abort` or a custom message ends it, because everything after may see a
++ * value that check rewrote.
++ */
++let leadingBound: checks.LeadingSizeBound | undefined;
++let leadingRan: checks.$ZodCheck<never>[] | undefined;
++
++function leadingSizeBound(inst: $ZodType, payload: ParsePayload, measure: "length" | "size"): boolean {
++  const list = inst._zod.def.checks;
++  if (!list || list.length === 0) return false;
++  const probed: checks.$ZodCheck<never>[] = [];
++  for (const ch of list) {
++    const seen: ParsePayload = { value: payload.value, issues: [] };
++    if (ch._zod.check(seen as any) !== undefined || seen.issues.length !== 0) break;
++    probed.push(ch);
++  }
++  const bound = checks.leadingSizeBound(probed, measure, payload.value);
++  if (!bound) return false;
++  payload.issues.push({
++    origin: measure === "length" ? "array" : payload.value instanceof Map ? "map" : "set",
++    code: "too_big",
++    inclusive: true,
++    maximum: bound.maximum,
++    ...(bound.exact ? { exact: true } : {}),
++    input: payload.value,
++    inst,
++  });
++  leadingBound = bound;
++  leadingRan = probed;
++  return true;
++}
++
+ export const $ZodArray: core.$constructor<$ZodArray> = /*@__PURE__*/ core.$constructor("$ZodArray", (inst, def) => {
+   $ZodType.init(inst, def);
+ 
+@@ -1871,6 +1937,9 @@ export const $ZodArray: core.$constructor<$ZodArray> = /*@__PURE__*/ core.$const
+       return payload;
+     }
+ 
++    // an oversized array fails its leading upper bound before any element is parsed, so the element schema never runs on it
++    if (leadingSizeBound(inst, payload, "length")) return payload;
++
+     payload.value = memo ? memo.alloc(inst, payload, Array(input.length), ctx) : Array(input.length);
+     const proms: Promise<any>[] = [];
+     const abortEarly = ctx?.abortEarly;
+@@ -3456,6 +3525,9 @@ export const $ZodMap: core.$constructor<$ZodMap> = /*@__PURE__*/ core.$construct
+       return payload;
+     }
+ 
++    // an oversized map fails its leading upper bound before any entry is parsed
++    if (leadingSizeBound(inst, payload, "size")) return payload;
++
+     const proms: Promise<any>[] = [];
+     payload.value = memo ? memo.alloc(inst, payload, new Map(), ctx) : new Map();
+     const abortEarly = ctx?.abortEarly;
+@@ -3567,6 +3639,9 @@ export const $ZodSet: core.$constructor<$ZodSet> = /*@__PURE__*/ core.$construct
+       return payload;
+     }
+ 
++    // an oversized set fails its leading upper bound before any value is parsed
++    if (leadingSizeBound(inst, payload, "size")) return payload;
++
+     const proms: Promise<any>[] = [];
+     payload.value = memo ? memo.alloc(inst, payload, new Set(), ctx) : new Set();
+     const abortEarly = ctx?.abortEarly;

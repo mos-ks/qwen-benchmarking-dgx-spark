@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bonsai in the Wind</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1e2350; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="pixel-kit.js"></script>
+<script>
+"use strict";
+const R = PK.ramps, SK = PK.skies;
+const TAU = Math.PI * 2;
+
+// ---- pot sprite (hand-drawn silhouette: rim, glazed body with lit band + foot ring) ---------
+const POT_ROWS = [
+  "SSSSSSSSSSSSSSSSSSSSSS",
+  "shhhhhhhhhhhhhhhhhhhhL",
+  "shhhhhhhhhhhhhhhhhhhhL",
+  " ddddddddddddddddddddL",
+  ".shhhhhhhhhhhhhhhhhhL.",
+  ".shhhhhhhhhhhhhhhhL...",
+  ".hhhhhhhhhhhhhhhhL....",
+  ".hhhhhhhhhhhhhhL......",
+  ".hhhhhhhhhhhhL........",
+  ".dddddddddddddd.......",
+  "..dddddddddddd........",
+  "...ffffffffff.........",
+  "...hHHhhHHhhH.........",
+  "....fff..ffff.........",
+];
+const POT_PAL = {
+  S: "#9cc0e8", // rim top catchlight
+  h: R.glaze[2],
+  H: R.glaze[3],
+  L: R.glaze[4],
+  d: R.glaze[1],
+  f: R.glaze[0],
+};
+const POT_W = 22, POT_H = 14;
+
+const canvas = document.getElementById("c");
+const LEAF_SHADES = [R.foliage[2], R.foliage[3], R.foliage[1]];
+const WIND_FADE = (i, len) => Math.max(0.2, 1 - i / (len + 1));
+const leaves = PK.drift({ n: 30, seed: 77, area: [0, 0, 200, 200], vx: [-9, -4], vy: [4, 12], len: [1, 1] });
+// stylized wind currents: thin single-pixel streaks drawn with a fade in the loop (not drift.streaks)
+let windN = 0, windP = [];
+function makeWind(n) {
+  const rnd = PK.rng(23);
+  windN = n;
+  windP = Array.from({ length: n }, () => ({
+    y: 0, x: rnd(), ph: rnd() * 200,     sp: 42 + rnd() * 30, len: 6 + Math.round(rnd() * 8),
+    wob: 0.5 + rnd() * 1.2, k: rnd(),
+  }));
+}
+
+let bg, S = 16, baseY, cx, potX, sun = { x: 0, y: 0 }, gctx = null;
+const view = { W: 0, H: 0, scale: 1, portrait: false, ctx: null };
+
+function build() {
+  const H = view.H;
+  S = Math.round(Math.max(16, Math.min(38, view.portrait ? H * 0.148 : Math.min(H * 0.395, view.W * 0.185))));
+  baseY = Math.round(H * 0.78);
+  cx = Math.round(view.W / 2);
+  const potW = Math.round(S * 1.05), potH = Math.round(potW * POT_H / POT_W);
+  potX = cx - Math.round(potW / 2);
+  const pedH = Math.max(7, Math.round(S * 0.52));
+
+  bg = PK.layer(view.W, view.H, () => {
+    // sky: banded dusk gradient down to the ground line
+    PK.gradient(0, 0, view.W, baseY, SK.dusk);
+    // sun disc + halo, low and to the left of the canopy (backlight)
+    sun = { x: Math.round(cx - S * 1.5), y: Math.round(view.H * 0.2) };
+    if (sun.y > baseY - S * 2) sun.y = Math.round(baseY - S * 2.4);
+    PK.glow(sun.x, sun.y, Math.round(S * 0.6), "#ffd56a", 0.5, 5);
+    PK.disc(sun.x, sun.y, Math.max(2, Math.round(S * 0.17)), "#ffe08a");
+    PK.disc(sun.x - 1, sun.y - 1, Math.max(1, Math.round(S * 0.1)), "#fff2c0");
+    // far hill silhouette, low contrast, hugging the horizon
+    const rndH = PK.rng(4);
+    for (let x = 0; x < view.W; x++) {
+      const hy = baseY - 4 - Math.round(
+        (Math.sin(x * 0.05) * 2 + Math.sin(x * 0.013 + 2) * 3 + Math.sin(x * 0.004 + 5) * 3) + rndH() * 0.4
+      );
+      for (let y = hy; y < baseY; y++) PK.px(x, y, y === hy ? "#8a6a90" : "#6f5684");
+    }
+    // ground: cool stone slab, lit band at the top edge, scattered speckles
+    PK.rect(0, baseY, view.W, view.H - baseY, R.stone[1]);
+    PK.rect(0, baseY, view.W, 1, R.stone[3]);
+    PK.rect(0, baseY + 1, view.W, 1, R.stone[2]);
+    PK.rect(0, baseY, view.W, Math.max(2, Math.round(view.H * 0.015)), "#33314e"); // cool shadow band under the horizon
+    // dithered transition from the shadow band into the slab (ordered dither, transition rows only)
+    const band = Math.max(2, Math.round(view.H * 0.015));
+    for (let y = baseY + band; y < baseY + band * 2; y++)
+      for (let x = 0; x < view.W; x++) PK.px(x, y, PK.bayer(x, y) < 0.5 ? R.stone[1] : "#33314e");
+    const rndG = PK.rng(9);
+    for (let i = 0; i < view.W * (view.H - baseY) * 0.008; i++) {
+      const gx = Math.floor(rndG() * view.W), gy = baseY + 4 + Math.floor(rndG() * (view.H - baseY - 4));
+      PK.px(gx, gy, R.stone[0]);
+    }
+    // pedestal: tall carved stone stand (cap slab, waist with feet, plinth) lit from top-left
+    const pw = Math.round(potW * 1.28), ph = pedH;
+    const px0 = cx - Math.round(pw / 2), py = baseY - ph;
+    const capH = Math.max(2, Math.round(ph * 0.32));
+    PK.rect(px0, py, pw, capH, R.stone[2]);
+    PK.rect(px0, py, pw, 1, R.stone[4]);
+    PK.rect(px0, py + 1, Math.round(pw * 0.5), 1, R.stone[3]);
+    PK.rect(px0, py + capH - 1, pw, 1, R.stone[0]);
+    // soil mound across the pedestal cap, visible either side of the pot: the pot sits IN the soil
+    const rndM = PK.rng(31);
+    for (let x = px0 + 1; x < px0 + pw - 1; x++) {
+      const d = Math.abs(x - cx);
+      const hgt = Math.max(1, Math.round(pedH * 0.2 * (1 - d / (pw * 0.62)) + rndM() * 0.6));
+      for (let k = 0; k < hgt; k++) PK.px(x, py - 1 - k, k === hgt - 1 ? (rndM() < 0.3 ? R.clay[2] : R.clay[1]) : R.clay[0]);
+    }
+    // moss tufts on the exposed cap corners and a few on the soil edges (grounds the stand)
+    for (const [m0, m1] of [[px0 + 1, potX], [potX + potW, px0 + pw - 1]]) {
+      for (let i = m0; i < m1; i++) {
+        if (rndM() < 0.4) {
+          const th = 1 + (rndM() < 0.4 ? 1 : 0);
+          for (let k = 0; k < th; k++) PK.px(i, py - 1 - k, k === th - 1 ? R.foliage[3] : R.foliage[1]);
+          if (rndM() < 0.25) PK.px(i, py - th - 1, R.foliage[4]);
+        }
+      }
+    }
+    for (let k = 0; k < 5; k++) PK.px(px0 + 1 + Math.floor(rndM() * (pw - 2)), py - 1, R.foliage[1]);
+    // soil inside the pot rim
+    PK.rect(potX + 2, py - potH + 2, potW - 4, 2, R.clay[0]);
+    const waistX = px0 + Math.round(pw * 0.16), waistW = pw - Math.round(pw * 0.32);
+    const waistY = py + capH, waistH = ph - capH - Math.max(2, Math.round(ph * 0.22));
+    PK.rect(waistX, waistY, waistW, waistH, R.stone[1]);
+    PK.rect(waistX, waistY, 1, waistH, R.stone[2]);
+    PK.rect(waistX + waistW - 1, waistY, 1, waistH, R.stone[0]);
+    // chamfered notched feet at the waist corners: reads as a carved display stand
+    PK.rect(px0 + 1, waistY + waistH - 1, Math.round(pw * 0.16), 1, R.stone[2]);
+    PK.rect(px0 + 1, waistY + waistH - 2, Math.round(pw * 0.10), 1, R.stone[2]);
+    PK.rect(px0 + pw - 1 - Math.round(pw * 0.16), waistY + waistH - 1, Math.round(pw * 0.16), 1, R.stone[2]);
+    PK.rect(px0 + pw - 1 - Math.round(pw * 0.10), waistY + waistH - 2, Math.round(pw * 0.10), 1, R.stone[2]);
+    const rndP = PK.rng(17);
+    for (let i = 0; i < waistW * waistH * 0.08; i++) {
+      PK.px(waistX + Math.floor(rndP() * waistW), waistY + 1 + Math.floor(rndP() * (waistH - 2)),
+        rndP() < 0.6 ? R.stone[0] : R.stone[2]);
+    }
+    const footH = Math.max(2, Math.round(ph * 0.22));
+    PK.rect(px0 + 1, baseY - footH, pw - 2, footH, R.stone[1]);
+    PK.rect(px0 + 1, baseY - footH, Math.round((pw - 2) * 0.45), 1, R.stone[3]);
+    PK.rect(px0 + 1, baseY - 1, pw - 2, 1, R.stone[0]);
+    // contact shadow of pedestal on the ground
+    PK.rect(px0 - 3, baseY + 1, pw + 7, 2, R.stone[0]);
+    PK.rect(px0 - 2, baseY + 3, pw + 4, 1, R.stone[0]);
+  });
+}
+
+PK.fit(canvas, 150, (v) => {
+  Object.assign(view, v);
+  gctx = v.ctx;
+  build();
+  leaves.setArea([0, -6, view.W, view.H]);
+  makeWind(Math.max(12, Math.min(26, Math.round(view.W / 10))));
+});
+
+function sway(f, t) {
+  return Math.round(Math.sin(t * 1.15) * f * 1.6 + Math.sin(t * 2.9 + 1.3) * f * 0.8);
+}
+
+function drawBonsai(t) {
+  const treeH = Math.round(S * 2.25);
+  const pedH = Math.max(7, Math.round(S * 0.52)); // must match the pedestal drawn in build()
+  const soilY = baseY - pedH; // soil surface sits on the pedestal cap
+  const w0 = Math.max(4, Math.round(S * 0.21));
+  const bark = R.bark;
+  const at = (f) => Math.round(f * treeH);
+  const potW = Math.round(S * 1.05), potH = Math.round(potW * POT_H / POT_W);
+  const rimY = soilY - potH + 1; // rim top row = sprite's first row
+
+  // Single continuous trunk path from the soil to the apex with an explicit width ramp:
+  // thick at the soil (root flare), tapering steadily to a thin tip. Drawn BEFORE the pot,
+  // so the pot body hides its lower run and the trunk visibly grows OUT of the pot.
+  const mid = { x: cx + at(0.16), y: soilY - at(0.42) };
+  const apex = { x: cx - at(0.1) + sway(1, t), y: soilY - at(0.92) };
+  const trunkPts = [];
+  const qcurve = (x0, y0, cxq, cyq, x1, y1) => {
+    const out = [], steps = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0)) * 2);
+    for (let i = 0; i <= steps; i++) {
+      const tt = i / steps, uu = 1 - tt;
+      out.push({ x: uu * uu * x0 + 2 * uu * tt * cxq + tt * tt * x1, y: uu * uu * y0 + 2 * uu * tt * cyq + tt * tt * y1 });
+    }
+    return out;
+  };
+  trunkPts.push(...qcurve(cx - 1, soilY + 1, cx - at(0.06), soilY - at(0.16), mid.x, mid.y).slice(0, -1));
+  trunkPts.push(...qcurve(mid.x, mid.y, mid.x + at(0.2), soilY - at(0.62), apex.x, apex.y));
+  const nT = trunkPts.length - 1;
+  trunkPts.forEach((p, i) => { p.r = (w0 * (1.3 - 0.95 * (i / nT))) / 2; });
+  // root flare: the three fattest points at the base read as roots gripping the soil
+  for (const [dir, wd] of [[-1, 0.34], [1, 0.3], [1, 0.14]]) {
+    const rx = Math.min(Math.round(S * wd), Math.round(potW * 0.28));
+    PK.limb(cx + dir * 2, soilY - 1, cx + dir * Math.round(rx * 0.55), soilY - 1, cx + dir * rx, soilY + 1, Math.round(w0 * 0.7), 1.5, bark, 51 + wd * 100);
+  }
+  const trunkShade = (c, grow) => { for (const p of trunkPts) PK.disc(p.x, p.y, Math.max(0.5, p.r + grow), c); };
+  trunkShade(bark[0], 1); trunkShade(bark[1], 0); trunkShade(bark[2], -1); trunkShade(bark[3], -2);
+  const rndB = PK.rng(88);
+  trunkPts.forEach((p, i) => { if (i % 3 || p.r < 2 || rndB() > 0.3) return; PK.px(p.x + Math.round((rndB() * 2 - 1) * (p.r - 1)), p.y, rndB() < 0.7 ? bark[0] : bark[4]); });
+
+  // branch attach points along the trunk curve; limbs are drawn just before their pads
+  const f = 0.42, u = f / 0.92;
+  const b1 = u < 0.46 ? { x: cx + (mid.x - cx) * (u / 0.46), y: soilY - at(f) }
+                      : { x: mid.x, y: soilY - at(f) };
+  const p1 = sway(f, t);
+
+  const f2 = 0.6, u2 = f2 / 0.92;
+  const b2 = { x: mid.x + (apex.x - mid.x) * ((u2 - 0.46) / 0.54), y: soilY - at(f2) };
+  const p2 = sway(f2, t);
+
+  const f3 = 0.76, u3 = f3 / 0.92;
+  const b3 = { x: mid.x + (apex.x - mid.x) * ((u3 - 0.46) / 0.54), y: soilY - at(f3) };
+  const p3 = sway(f3, t);
+
+  // canopy: apex crown overlaps the upper side pads; each pad sits on its branch tip.
+  // Flat-pruned bonsai silhouette: wide, shallow pads with large clumps (ragged notched edges).
+  const pA = sway(1, t);
+  const prx = Math.max(6, Math.round(S * 0.46));
+  const padOpts = (seed) => ({ seed, r: Math.max(4, Math.round(S * 0.21)), n: 13 });
+  PK.limb(b1.x, b1.y, b1.x - at(0.12), b1.y + 1, b1.x - at(0.3), b1.y - at(0.04) + p1, Math.max(2, w0 * 0.4), 1, bark, 11);
+  PK.limb(b2.x, b2.y, b2.x + at(0.13), b2.y + 1, b2.x + at(0.28), b2.y - at(0.03) + p2, Math.max(2, Math.round(w0 * 0.34)), 1, bark, 12);
+  PK.limb(b3.x, b3.y, b3.x - at(0.09), b3.y + 1, b3.x - at(0.19), b3.y - at(0.03) + p3, Math.max(1, Math.round(w0 * 0.28)), 1, bark, 13);
+  PK.pad(b2.x + Math.round(at(0.28) * 0.85), b2.y - at(0.03) + p2 - 2, Math.max(7, Math.round(S * 0.56)), Math.max(4, Math.round(S * 0.18)), R.foliage, padOpts(203));
+  PK.pad(b1.x - Math.round(at(0.3) * 0.9), b1.y - at(0.04) + p1 - 2, Math.max(8, Math.round(S * 0.66)), Math.max(4, Math.round(S * 0.21)), R.foliage, padOpts(202));
+  PK.pad(b3.x - Math.round(at(0.19) * 0.95), b3.y - at(0.03) + p3 - 2, Math.max(6, Math.round(S * 0.46)), Math.max(3, Math.round(S * 0.15)), R.foliage, padOpts(204));
+  PK.pad(apex.x, apex.y - 2 + pA, prx, Math.max(4, Math.round(prx * 0.44)), R.foliage, padOpts(201));
+  PK.pad(Math.round((apex.x + b3.x) / 2), apex.y + Math.round(S * 0.22) + pA, Math.max(5, Math.round(S * 0.36)), Math.max(3, Math.round(S * 0.13)), R.foliage, padOpts(206));
+
+  // pot over the trunk's lower run: the trunk emerges from the soil patch inside the rim
+  PK.sprite(POT_ROWS, POT_PAL, cx - Math.round(potW / 2), rimY);
+  const soilTop = rimY + 1;
+  for (let x = cx - Math.round(potW * 0.36); x <= cx + Math.round(potW * 0.36); x++) {
+    if (x < cx - Math.round(potW / 2) + 2 || x > cx + Math.round(potW / 2) - 3) continue;
+    PK.px(x, soilTop, R.clay[1]);
+    if ((x & 1) === 0) PK.px(x, soilTop + 1, R.clay[0]);
+  }
+}
+
+PK.loop((t, dt) => {
+  PK.blit(bg);
+  drawBonsai(t);
+  leaves.step(dt);
+  // gentle vertical wobble on top of drift so leaves tumble rather than slide
+  for (const p of leaves.particles) p.y += Math.sin(t * 3 + p.k * TAU) * 6 * dt;
+  leaves.dots(LEAF_SHADES);
+  // wind currents: thin, semi-transparent, white-to-cyan horizontal lines that sweep the scene
+  // (even in front of the bonsai), with tapered heads and ragged tails so they read as wind
+  const wy0 = 4, wy1 = view.H - 4;
+  const gust = 0.82 + 0.35 * Math.sin(t * 0.7);
+  for (const p of windP) {
+    if (!p.init) { p.y = wy0 + p.k * (wy1 - wy0); p.init = 1; }
+    p.x -= (p.sp * gust * dt) / view.W;
+    if (p.x < -(p.len + 1) / view.W) { p.x = 1.03; p.y = wy0 + Math.random() * (wy1 - wy0); }
+    const y = p.y + Math.sin(p.ph + t * p.wob) * 1.5;
+    const hd = Math.round(p.x * view.W);
+    const fade = Math.max(0.35, Math.min(1, gust + 0.18 * Math.sin(p.ph + t * 2.1)));
+    const alpha = fade * (0.35 + p.k * 0.25);
+    const rows = [[-1, "#e6f6ff", alpha], [0, "#c2e8f7", alpha * 0.9], [1, "#9fd4ea", alpha * 0.55]];
+    for (const [row, col, a] of rows) {
+      for (let s = 0; s < p.len; s++) {
+        if (Math.abs(Math.sin(p.ph * 3 + s * 0.9)) > 0.9) continue; // ragged breaks: a wisp, not a bar
+        gctx.globalAlpha = a * WIND_FADE(s, p.len); // taper: bright head, fading tail
+        gctx.fillStyle = col;
+        gctx.fillRect(hd - s, Math.round(y) + row + (s > p.len * 0.7 ? 1 : 0), 1, 1);
+      }
+      gctx.globalAlpha = 1;
+    }
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bonsai in the Wind</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #b0d4ee; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  #title {
+    position: fixed; left: 0; right: 0; top: max(14px, env(safe-area-inset-top));
+    text-align: center; pointer-events: none; user-select: none;
+    font: 600 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.35em; text-indent: 0.35em; text-transform: uppercase;
+    color: #ffffff; text-shadow: 0 1px 0 #4f8fd0, 0 2px 6px rgba(31, 58, 92, 0.45);
+  }
+  #title small {
+    display: block; margin-top: 2px; letter-spacing: 0.18em; text-indent: 0.18em;
+    font-weight: 400; font-size: 10px; opacity: 0.75;
+  }
+</style>
+</head>
+<body>
+<div id="title">Bonsai<small>a quiet tree, a passing wind</small></div>
+<canvas id="c"></canvas>
+<script src="pixel-kit.js"></script>
+<script>
+(function () {
+  "use strict";
+  const R = PK.ramps;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const potDark = "#0d1424", potMid = "#182742";
+
+  const wind = PK.drift({
+    n: 30, seed: 4, area: [0, 0, 1, 1],
+    vx: [26, 52], vy: [-3, 3], len: [5, 11],
+  });
+  const gust = { v: 0 };
+  const leaves = PK.drift({
+    n: 26, seed: 9, area: [0, 0, 1, 1],
+    vx: [9, 22], vy: [5, 14], len: [1, 2],
+  });
+
+  const view = { u: 1, cx: 0, gy: 0, potW: 30, treeH: 40 };
+  PK.fit(document.getElementById("c"), 140, (v) => {
+    Object.assign(view, v);
+    const u = Math.min(v.W, v.H) / 140;
+    view.u = u;
+    view.cx = v.W / 2;
+    view.gy = Math.round(v.H * 0.8); // ground line
+    view.potW = clamp(Math.round(52 * u), 30, 76);
+    view.treeH = clamp(Math.round(82 * u), 50, 120);
+    wind.setArea([-6, 2, v.W + 6, view.gy - 2]);
+    leaves.setArea([-4, 2, v.W + 4, view.gy - 2]);
+  });
+
+  // ---- pot, stand, ground ----------------------------------------------------------------------
+
+  function drawPot(cx, gy, w) {
+    const rimH = Math.max(3, Math.round(w * 0.12));
+    const bodyH = Math.max(5, Math.round(w * 0.22));
+    const footH = Math.max(2, Math.round(w * 0.06));
+    const bodyW = w - Math.max(3, Math.round(w * 0.08));
+    const top = gy - footH - bodyH;
+    PK.rect(cx - Math.round(bodyW * 0.12), gy, Math.max(2, Math.round(bodyW * 0.24)), footH, R.stone[0]);
+    const fw = Math.max(2, Math.round(w * 0.11));
+    PK.rect(cx - Math.round(w / 2) + 1, gy - footH, fw, footH, potMid);
+    PK.rect(cx + Math.round(w / 2) - 1 - fw, gy - footH, fw, footH, potMid);
+    PK.rect(cx - Math.round(bodyW / 2), top, bodyW, bodyH, R.glaze[2]);
+    PK.rect(cx - Math.round(bodyW / 2), top, Math.max(1, Math.round(bodyW * 0.18)), bodyH, R.glaze[3]);
+    PK.rect(cx + Math.round(bodyW / 2) - Math.max(1, Math.round(bodyW * 0.2)), top, Math.max(1, Math.round(bodyW * 0.2)), bodyH, R.glaze[1]);
+    PK.rect(cx - Math.round(bodyW / 2), gy - footH - 1, bodyW, 1, potDark);
+    const rnd = PK.rng(23);
+    for (let i = 0; i < bodyW * bodyH * 0.05; i++) {
+      const x = cx - Math.round(bodyW / 2) + Math.floor(rnd() * bodyW);
+      const y = top + 1 + Math.floor(rnd() * (bodyH - 2));
+      PK.px(x, y, rnd() < 0.6 ? R.glaze[1] : R.glaze[3]);
+    }
+    for (let x = cx - Math.round(bodyW * 0.34); x < cx + Math.round(bodyW * 0.05); x++) {
+      const glintY = top + Math.max(1, Math.round(bodyH * 0.35));
+      if (rnd() < 0.55) PK.px(x, glintY, R.glaze[4]);
+      if (rnd() < 0.3) PK.px(x, glintY + 1, R.glaze[3]);
+    }
+    PK.rect(cx - Math.round(w / 2), top - rimH, w, rimH, R.glaze[2]);
+    PK.rect(cx - Math.round(w / 2), top - rimH, w, 1, R.glaze[4]);
+    PK.rect(cx + Math.round(w / 2) - 1, top - rimH, 1, rimH, potDark);
+    PK.rect(cx - Math.round(w / 2), top - 1, w, 1, potMid);
+    PK.rect(cx - Math.round(w / 2) + 2, top - rimH + 1, w - 4, Math.max(1, rimH - 2), R.bark[0]);
+    PK.rect(cx - Math.round(w / 2) + 2, top - rimH + 1, w - 4, 1, R.bark[1]);
+    return { rimTop: top - rimH };
+  }
+
+  function drawStand(cx, gy, potW) {
+    const w = Math.round(potW * 1.4);
+    const topH = Math.max(3, Math.round(potW * 0.08));
+    const legH = Math.max(3, Math.round(potW * 0.11));
+    const top = gy - legH;
+    PK.ellipse(cx, gy + 1, Math.round(w * 0.62), 2, R.sand[0]);
+    PK.rect(cx - Math.round(w / 2), top, w, topH, R.bark[2]);
+    PK.rect(cx - Math.round(w / 2), top, w, 1, R.bark[4]);
+    PK.rect(cx - Math.round(w / 2), top, Math.max(1, Math.round(w * 0.1)), topH, R.bark[3]);
+    PK.rect(cx + Math.round(w / 2) - 1, top, 1, topH, R.bark[0]);
+    PK.rect(cx - Math.round(w / 2), top + topH - 1, w, 1, R.bark[0]);
+    const lw = Math.max(3, Math.round(w * 0.1));
+    for (const s of [-1, 1]) {
+      const x0 = s < 0 ? cx - Math.round(w / 2) + 2 : cx + Math.round(w / 2) - 2 - lw;
+      PK.rect(x0, top + topH, lw, legH, R.bark[1]);
+      PK.rect(x0, top + topH, 1, legH, R.bark[2]);
+      PK.rect(x0, top + topH + legH - 1, lw, 1, R.bark[0]);
+    }
+  }
+
+  function ground(cx, gy, W, H) {
+    PK.rect(0, gy, W, H - gy, R.sand[2]);
+    PK.rect(0, gy, W, 1, R.sand[3]);
+    PK.rect(0, gy + 2, W, 1, R.sand[1]);
+    const rnd = PK.rng(55);
+    for (let i = 0; i < W * 0.05; i++) {
+      const x = Math.floor(rnd() * W), y = gy + 3 + Math.floor(rnd() * Math.max(1, H - gy - 4));
+      PK.px(x, y, rnd() < 0.5 ? R.sand[1] : R.sand[3]);
+    }
+    const stones = [[-0.36, 2.5], [0.29, 2], [0.41, 1.5], [-0.26, 1.5]];
+    for (const [f, r] of stones) {
+      const x = cx + Math.round(f * W), rr = Math.max(1, Math.round(r * view.u));
+      PK.disc(x, gy + Math.round(2 * view.u), rr, R.stone[1]);
+      PK.px(x - 1, gy + Math.round(2 * view.u) - rr, R.stone[3]);
+    }
+  }
+
+  // ---- tree ------------------------------------------------------------------------------------
+
+  function drawTree(cx, gy, potW, t) {
+    const u = view.u;
+    const pot = drawPot(cx, gy, potW);
+    const baseY = pot.rimTop - 1;
+    const treeH = view.treeH;
+    const apexY = baseY - Math.round(treeH * 0.86);
+    const lean = Math.round(treeH * 0.17);
+    const w0 = Math.max(5, Math.round(treeH * 0.13));
+    const bend = () => Math.round(Math.sin(t * 1.1) * 0.9 * u);
+    const sw = (y) => {
+      const f = clamp((baseY - y) / Math.max(1, baseY - apexY), 0, 1);
+      return Math.round(Math.sin(t * 1.1) * 1.8 * u * f * f);
+    };
+    const midX = cx + lean, midY = baseY - Math.round(treeH * 0.45);
+    const apexX = () => cx - Math.round(lean * 0.2) + bend() + sw(apexY);
+
+    // root flare over the soil
+    for (const d of [-1, 1]) {
+      PK.limb(cx + d * Math.round(w0 * 0.3), baseY + 1, cx + d * Math.round(w0 * 0.8), baseY + 1,
+        cx + d * Math.round(w0 * 1.5), baseY + 2, Math.max(2, Math.round(w0 * 0.45)), 1, R.bark, 31 + d);
+    }
+    // S-curved trunk: thick base leaning right, upper leg arcing back to the apex
+    PK.limb(cx + sw(baseY), baseY + 1, cx - Math.round(lean * 0.35) + sw(midY), baseY - Math.round(treeH * 0.2),
+      midX + sw(midY), midY, w0, Math.max(3, Math.round(w0 * 0.62)), R.bark, 5);
+    PK.limb(midX + sw(midY), midY, midX + Math.round(lean * 0.5) + bend() + sw(apexY), baseY - Math.round(treeH * 0.68),
+      apexX(), apexY, Math.max(3, Math.round(w0 * 0.62)), Math.max(2, Math.round(w0 * 0.24)), R.bark, 6);
+
+    const trunkX = (y) => (y >= midY
+      ? midX + (apexX() - midX) * clamp((midY - y) / Math.max(1, midY - apexY), 0, 1)
+      : cx + (midX - cx) * clamp((baseY - y) / Math.max(1, baseY - midY), 0, 1)) + sw(y);
+
+    const plan = [
+      [0.4, 1, 0.3, 0.27],
+      [0.54, -1, 0.26, 0.25],
+      [0.66, 1, 0.2, 0.21],
+      [0.76, -1, 0.15, 0.19],
+    ];
+    const rnd = PK.rng(77);
+    const pads = [];
+    plan.forEach(([f, side, lf, pf], i) => {
+      const rootY = baseY - Math.round(treeH * f);
+      const rootX = trunkX(rootY);
+      const len = Math.round(treeH * lf);
+      const tipX = rootX + side * len;
+      const tipY = rootY - Math.round(treeH * (0.03 + rnd() * 0.02));
+      const bsw = sw(tipY);
+      PK.limb(rootX, rootY, rootX + Math.round(side * len * 0.5), rootY + Math.round(treeH * 0.04),
+        tipX + bsw, tipY, Math.max(2, Math.round(w0 * (0.4 - i * 0.05))), 1, R.bark, 40 + i);
+      const rx = Math.max(6, Math.round(treeH * pf));
+      const ry = Math.max(4, Math.round(rx * 0.42));
+      pads.push({ cx: tipX + bsw + side * Math.round(rx * 0.12), cy: tipY - Math.round(ry * 0.5), rx, ry });
+    });
+    // canopy clouds: one wide low pad and the crown pad, merging the pads into layered clouds
+    pads.push({ cx: cx + Math.round(lean * 0.3) + sw(baseY - Math.round(treeH * 0.42)),
+      cy: baseY - Math.round(treeH * 0.44), rx: Math.round(treeH * 0.26), ry: Math.max(4, Math.round(treeH * 0.11)) });
+    const ax = apexX();
+    const arx = Math.max(7, Math.round(treeH * 0.2));
+    pads.push({ cx: ax, cy: apexY - Math.round(arx * 0.35), rx: arx, ry: Math.max(5, Math.round(arx * 0.5)) });
+    pads.push({ cx: ax - Math.round(arx * 0.75), cy: apexY - Math.round(arx * 0.05),
+      rx: Math.round(arx * 0.7), ry: Math.max(4, Math.round(arx * 0.4)) });
+
+    PK.rect(cx - Math.round(w0 * 0.9), baseY + 1, Math.round(w0 * 1.8), 1, potDark);
+    pads.forEach((p, i) => PK.pad(p.cx, p.cy, p.rx, p.ry, R.foliage, { seed: 200 + i * 13 }));
+  }
+
+  // ---- scene -----------------------------------------------------------------------------------
+
+  PK.loop((t, dt) => {
+    const v = view;
+    PK.gradient(0, 0, v.W, v.H, PK.skies.day, 4);
+    const sx = v.cx - Math.round(v.W * 0.32), sy = Math.round(v.H * 0.15) + 4;
+    PK.glow(sx, sy, Math.max(8, Math.round(12 * view.u)), "#ffd56a", 0.5, 5);
+    PK.disc(sx, sy, Math.max(3, Math.round(4.5 * view.u)), "#fff2c0");
+    PK.disc(sx, sy, Math.max(2, Math.round(3 * view.u)), "#ffffff");
+    ground(v.cx, v.gy, v.W, v.H);
+    drawStand(v.cx, v.gy, view.potW);
+    drawTree(v.cx, v.gy, view.potW, t);
+    wind.step(dt);
+    wind.streaks(["#ffffff", "#eef6ff"]);
+    gust.v += (0.75 + 0.6 * Math.sin(t * 0.45) - gust.v) * Math.min(1, dt * 2);
+    for (const p of leaves.particles) {
+      p.x += p.vx * dt * gust.v;
+      p.y += (p.vy + Math.sin(t * 2 + p.k * 20) * 3) * dt;
+      if (p.x < leaves.area[0]) p.x += leaves.area[2] - leaves.area[0];
+      if (p.x >= leaves.area[2]) p.x -= leaves.area[2] - leaves.area[0];
+      if (p.y < leaves.area[1]) p.y += leaves.area[3] - leaves.area[1];
+      if (p.y >= leaves.area[3]) p.y -= leaves.area[3] - leaves.area[1];
+    }
+    leaves.dots(["#78b84a", "#b8e070", "#dcbc7c"]);
+  });
+})();
+</script>
+</body>
+</html>

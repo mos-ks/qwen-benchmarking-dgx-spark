@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lighthouse at Night</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #06071a; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  .hint {
+    position: fixed; right: 10px; bottom: 8px; z-index: 2;
+    font: 10px/1.4 ui-monospace, monospace; letter-spacing: 0.08em;
+    color: #39406e; user-select: none; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hint">rain on — tap to toggle</div>
+<script src="pixel-kit.js"></script>
+<script>
+"use strict";
+const R = PK.ramps;
+const canvas = document.getElementById("c");
+
+let rainOn = true;
+canvas.addEventListener("click", () => {
+  rainOn = !rainOn;
+  document.querySelector(".hint").textContent = rainOn ? "rain on — tap to toggle" : "rain off — tap to toggle";
+});
+
+const cloudRamp = ["#181d3c", "#242b52", "#343d6e", "#4a548a", "#64709f"];
+const cloudRampLit = ["#1f2648", "#2e3760", "#424d7e", "#5d6aa2", "#8a97c8"];
+const moonRamp = ["#b4b096", "#d4d0b4", "#eceadb", "#f8f6e4", "#fffef2"];
+const MOONX = 0.19;
+
+const cloudDefs = [
+  { x0: 0.02, y: 0.05, w: 34, spd: 2.2, sd: 1, rx: 6,  ry: 3, back: true },
+  { x0: 0.24, y: 0.13, w: 26, spd: 1.6, sd: 2, rx: 5,  ry: 2, back: true },
+  { x0: 0.44, y: 0.07, w: 40, spd: 2.6, sd: 3, rx: 7,  ry: 3, back: false },
+  { x0: 0.68, y: 0.18, w: 30, spd: 1.9, sd: 4, rx: 6,  ry: 2, back: false },
+  { x0: 0.86, y: 0.04, w: 36, spd: 2.4, sd: 5, rx: 7,  ry: 3, back: false },
+];
+
+const rain = PK.drift({ n: 55, area: [0, 0, 1, 1], vx: [-16, -10], vy: [78, 100], len: [3, 5], seed: 23 });
+
+let W, H, S, seaY, cx, towerBase, gY, lamp, layout = null, nearRocks = [];
+
+const towerWTop = () => Math.max(6, Math.round(10 * S));
+const towerWBot = () => Math.max(11, Math.round(18 * S));
+
+function drawTower(gY) {
+  const towerTop = gY - Math.round(22 * S);
+  const bodyH = towerBase - towerTop;
+  const bands = 5;
+  const bandH = Math.max(2, Math.floor(bodyH / bands));
+  const hyAt = (y) => {
+    const t = (towerBase - y) / Math.max(1, towerBase - towerTop);
+    return Math.max(2, Math.round((towerWBot() + (towerWTop() - towerWBot()) * t) / 2));
+  };
+
+  for (let y = towerTop; y <= towerBase; y++) {
+    const hy = hyAt(y);
+    const red = Math.floor((y - towerTop) / bandH) % 2 === 0;
+    const ramp = red ? R.brickRed : R.whitePaint;
+    for (let x = -hy; x <= hy; x++) {
+      const f = (x + hy) / Math.max(1, hy * 2);
+      let c = f < 0.5 ? ramp[3] : f < 0.85 ? ramp[2] : ramp[1];
+      if (x <= -hy + 1) c = ramp[4];
+      if (x >= hy) c = ramp[0];
+      if (y === towerTop && x > -hy && x < hy) c = ramp[4];
+      PK.px(cx + x, y, c);
+    }
+  }
+  // dark seam row between every colour band for crisp stripe definition
+  for (let y = towerTop; y < towerBase; y++) {
+    if ((y - towerTop) % bandH !== bandH - 1) continue;
+    const hy = hyAt(y + 1);
+    for (let x = -hy + 1; x < hy; x++) {
+      const f = (x + hy) / Math.max(1, hy * 2);
+      PK.px(cx + x, y + 1, f < 0.7 ? R.stone[0] : R.stone[1]);
+    }
+  }
+  // doorway + a lit window on the tower
+  const dw2 = Math.max(3, Math.round(4 * S)), dh2 = Math.max(5, Math.round(7 * S));
+  PK.rect(cx - Math.floor(dw2 / 2), towerBase - dh2, dw2, dh2, R.bark[1]);
+  PK.rect(cx - Math.floor(dw2 / 2), towerBase - dh2, 1, dh2, R.bark[2]);
+  const ww = Math.max(3, Math.round(4 * S)), wh = Math.max(3, Math.round(4 * S));
+  const winX = cx - Math.floor(ww / 2), winY = gY - Math.round(12 * S);
+  PK.rect(winX - 1, winY - 1, ww + 2, wh + 2, R.stone[0]);
+  PK.rect(winX, winY, ww, wh, R.warmLight[3]);
+  PK.px(winX, winY, R.warmLight[4]);
+
+  // gallery slab with corbels
+  const gh = Math.ceil(hyAt(gY)) + Math.round(2 * S);
+  PK.rect(cx - gh, gY, gh * 2 + 1, Math.max(1, Math.round(2 * S)), R.stone[2]);
+  for (let x = -gh + 1; x < gh; x += Math.max(2, Math.round(2 * S))) PK.px(cx + x, gY + Math.max(1, Math.round(2 * S)), R.stone[0]);
+  for (let x = -gh; x <= gh; x++) PK.px(cx + x, gY, R.stone[4]);
+
+  // lantern room: dark frame, warm glass, mullions
+  const lw2 = Math.max(4, Math.round(7 * S));
+  const lrBot = gY - Math.max(1, Math.round(2 * S));
+  const lrTop = lrBot - Math.max(5, Math.round(8 * S));
+  PK.rect(cx - lw2 - 1, lrTop - 1, (lw2 + 1) * 2 + 1, lrBot - lrTop + 1, R.stone[0]);
+  PK.rect(cx - lw2, lrTop, lw2 * 2 + 1, lrBot - lrTop, R.warmLight[3]);
+  for (let x = -lw2; x <= lw2; x++) {
+    if ((x + lw2) % Math.max(3, Math.round(4 * S)) === 0) {
+      for (let y = lrTop; y <= lrBot; y++) PK.px(cx + x, y, R.stone[0]);
+    }
+  }
+  PK.rect(cx - lw2, lrTop, lw2 * 2 + 1, 1, R.warmLight[4]);
+  PK.rect(cx - lw2, lrBot, lw2 * 2 + 1, 1, R.warmLight[2]);
+
+  // dome cap + finial
+  const dr = lw2 + Math.max(1, Math.round(1 * S));
+  PK.disc(cx, lrTop - Math.round(1.5 * S), dr, R.stone[1]);
+  PK.disc(cx, lrTop - Math.round(2.5 * S), Math.max(1, dr - Math.max(1, Math.round(2 * S))), R.stone[2]);
+  for (let y = lrTop - Math.round(3.5 * S); y < lrTop - 1; y++) PK.px(cx - 1, y, R.stone[4]);
+  const fin = Math.max(2, Math.round(4 * S));
+  PK.rect(cx, lrTop - Math.round(1.5 * S) - dr - fin, 1, fin + 1, R.stone[2]);
+  PK.px(cx, lrTop - Math.round(1.5 * S) - dr - fin, R.warmLight[2]);
+
+  // railing around the gallery
+  const railH = Math.max(3, Math.round(4 * S));
+  const railTop = gY - railH;
+  for (let x = -gh; x <= gh; x += Math.max(2, Math.round(3 * S))) {
+    PK.rect(cx + x, railTop, 1, railH, R.stone[2]);
+  }
+  PK.rect(cx - gh, railTop, gh * 2 + 1, 1, R.stone[4]);
+  PK.rect(cx - gh, gY - Math.round(railH / 2), gh * 2 + 1, 1, R.stone[3]);
+
+  lamp = { x: cx, y: Math.round((lrTop + lrBot) / 2) };
+}
+
+function drawCottage(joinX) {
+  const cw = Math.max(8, Math.round(13 * S)), ch = Math.max(5, Math.round(6 * S));
+  const x0 = joinX - Math.round(2 * S);
+  const x1 = x0 + cw;
+  const bot = towerBase + Math.round(3 * S);
+
+  PK.rect(x0, bot - ch, cw + 1, ch, R.whitePaint[2]);
+  const edge = Math.max(1, Math.round(2 * S));
+  for (let y = bot - ch; y < bot; y++) {
+    for (let x = 0; x < edge; x++) PK.px(x0 + x, y, R.whitePaint[3]);
+    for (let x = 0; x < edge; x++) PK.px(x1 - x, y, R.whitePaint[1]);
+  }
+  PK.rect(x0, bot - ch, cw + 1, 1, R.whitePaint[4]);
+  for (let x = 0; x <= cw; x += Math.max(2, Math.round(3 * S))) PK.px(x0 + x, bot - Math.round(2 * S), R.stone[1]);
+
+  const roofH = Math.max(2, Math.round(3.5 * S));
+  for (let k = 0; k < roofH; k++) {
+    const inset = Math.round((k / roofH) * (cw * 0.22));
+    const c = k < roofH * 0.4 ? R.glaze[3] : k < roofH * 0.75 ? R.glaze[2] : R.glaze[1];
+    PK.rect(x0 - edge + inset, bot - ch - roofH + k, cw + 1 + edge * 2 - inset * 2, 1, c);
+  }
+  PK.rect(x0 - edge, bot - ch - roofH, cw + 1 + edge * 2, 1, R.glaze[4]);
+  const chim = Math.max(2, Math.round(2.5 * S));
+  PK.rect(x1 - Math.round(4 * S), bot - ch - roofH - chim, chim, chim, R.stone[1]);
+  PK.rect(x1 - Math.round(4 * S), bot - ch - roofH - chim, 1, chim, R.stone[3]);
+
+  const win = (wx, wy, ww, wh) => {
+    PK.rect(wx, wy, ww, wh, R.stone[0]);
+    PK.rect(wx + 1, wy + 1, ww - 2, wh - 2, R.warmLight[3]);
+    PK.px(wx + 1, wy + 1, R.warmLight[4]);
+  };
+  const ww = Math.max(2, Math.round(3 * S)), wh = Math.max(2, Math.round(3 * S));
+  const wy = bot - ch + Math.max(1, Math.round(1.5 * S));
+  win(x0 + Math.max(1, Math.round(2 * S)), wy, ww, wh);
+  win(x1 - Math.max(1, Math.round(3 * S)) - ww, wy, ww, wh);
+  const dw = Math.max(2, Math.round(3 * S)), dh = Math.max(3, Math.round(5 * S));
+  const dx = x0 + Math.round(cw * 0.4);
+  PK.rect(dx, bot - dh, dw, dh, R.bark[1]);
+  PK.rect(dx, bot - dh, 1, dh, R.bark[2]);
+  PK.rect(dx + dw - 1, bot - dh, 1, dh, R.bark[0]);
+  PK.px(dx + dw - 2, bot - Math.round(dh / 2), R.warmLight[3]);
+
+  PK.glow(x0 + cw / 2, bot - ch / 2, Math.max(3, Math.round(7 * S)), "#f2a33a", 0.16, 3);
+}
+
+function build() {
+  layout = PK.layer(W, H, () => {
+    PK.gradient(0, 0, W, seaY + 1, PK.skies.night);
+
+    const moonX = Math.round(W * MOONX);
+    const moonY = Math.round(H * 0.11);
+    const mr = Math.max(4, Math.round(8 * S));
+    PK.glow(moonX, moonY, Math.round(mr * 3.4), "#dfe4f0", 0.42, 4);
+    PK.disc(moonX, moonY, mr, moonRamp[2]);
+    for (let y = -mr; y <= mr; y++) {
+      const dx = Math.floor(Math.sqrt(Math.max(0, mr * mr + mr * 0.8 - y * y)));
+      for (let x = -dx; x <= dx; x++) {
+        const dLit = Math.hypot(x - mr * 0.72, y + mr * 0.5);
+        if (dLit <= mr * 0.93) continue;
+        const dRim = mr - Math.hypot(x + mr * 0.15, y + mr * 0.1);
+        const c = dRim < mr * 0.35 ? moonRamp[4] : dRim < mr * 0.7 ? moonRamp[3] : moonRamp[2];
+        PK.px(moonX + x, moonY + y, c);
+      }
+    }
+    for (let y = -mr; y <= mr; y++) {
+      const dx = Math.floor(Math.sqrt(Math.max(0, mr * mr + mr * 0.8 - y * y)));
+      for (let x = -dx; x <= dx; x++) {
+        if (Math.hypot(x - mr * 0.72, y + mr * 0.5) <= mr * 0.93) PK.px(moonX + x, moonY + y, PK.skies.night[2]);
+      }
+    }
+    PK.px(moonX - Math.round(mr * 0.45), moonY + Math.round(mr * 0.15), moonRamp[1]);
+    PK.px(moonX - Math.round(mr * 0.55), moonY - Math.round(mr * 0.3), moonRamp[1]);
+    PK.px(moonX - Math.round(mr * 0.3), moonY + Math.round(mr * 0.55), moonRamp[1]);
+
+    const rw = Math.max(Math.round(74 * S), Math.min(Math.round(W * 1.2), Math.round(150 * S)));
+    const rh = seaY + Math.round(6 * S) - Math.round(H * 0.30);
+    const cliffBase = seaY + Math.round(6 * S);
+    const rough = Math.max(2, Math.round(rh * 0.15));
+    const cliffX0 = Math.round(cx - rw / 2);
+    const cliff = PK.rock(cliffX0, cliffBase, rw, rh, R.nightStone, { profile: "cliff", seed: 7, ledges: Math.round(rh / 9) });
+    // flat summit under the tower: clamp the height field near the centre so the
+    // tower stands level, and fill any dip that would show through it
+    // (cliff.top takes a column relative to the rock's left edge)
+    const towerFloor = Math.max(cliff.top(Math.floor(rw / 2)) + 1, Math.round(H * 0.13) + Math.round(50 * S));
+    gY = towerFloor - Math.round(4 * S);
+    towerBase = gY + Math.round(4 * S);
+    const flatHalf = Math.max(8, Math.round(towerWBot() / 2 + 4 * S));
+    for (let gx = cx - flatHalf; gx <= cx + flatHalf; gx++) {
+      const t = cliff.top(gx - cliffX0);
+      if (t > towerBase - 1) {
+        for (let y = towerBase; y <= t; y++) PK.px(gx, y, R.nightStone[0]);
+      } else if (t < towerBase) {
+        const f = (gx - (cx - flatHalf)) / (flatHalf * 2);
+        const body = f < 0.35 ? 2 : f < 0.7 ? 1 : 0;
+        for (let y = t; y < towerBase; y++) PK.px(gx, y, R.nightStone[body]);
+        for (let x = gx - 1; x <= gx + 1; x++) PK.px(x, t - 1, R.nightStone[3]);
+      }
+    }
+    // moonlit rim along the cliff summit: the key light is the moon at upper-left
+    for (let i = 2; i < rw - 2; i++) {
+      if (Math.abs(cliffX0 + i - cx) <= flatHalf) continue;
+      const t = cliff.top(i);
+      if (t >= cliffBase - 2) continue;
+      const lit = cliff.top(i + 1) - cliff.top(i - 1) >= 0 || t < cliff.top(i + 1);
+      if (lit) { PK.px(cliffX0 + i, t, "#8b90a6"); PK.px(cliffX0 + i, t + 1, "#6b7090"); }
+      else PK.px(cliffX0 + i, t, "#0e0e18");
+    }
+    drawTower(gY);
+    drawCottage(cx + Math.floor(towerWBot() / 2) + Math.round(1 * S));
+
+  const cliffLeft = cx - Math.floor(rw / 2) + Math.round(rw * 0.07);
+  const cliffRight = cx + Math.floor(rw / 2) - Math.round(rw * 0.07);
+  nearRocks = [
+    { x: Math.round(W * 0.14) - Math.round(6 * S), base: seaY + Math.round(3 * S), w: Math.round(12 * S), h: Math.round(6 * S), seed: 55 },
+    { x: Math.round(W * 0.28) - Math.round(5 * S), base: seaY + Math.round(3 * S), w: Math.round(10 * S), h: Math.round(5 * S), seed: 58 },
+    { x: Math.round(W * 0.74) - Math.round(5 * S), base: seaY + Math.round(3 * S), w: Math.round(10 * S), h: Math.round(5 * S), seed: 61 },
+    { x: Math.round(W * 0.87) - Math.round(6 * S), base: seaY + Math.round(3 * S), w: Math.round(12 * S), h: Math.round(6 * S), seed: 66 },
+  ];
+  for (const nr of nearRocks) {
+    if (nr.x + nr.w > cliffLeft - 2 && nr.x < cliffRight + 2) continue;
+    PK.rock(nr.x, nr.base, nr.w, nr.h, R.nightStone, { seed: nr.seed, rough: 1 });
+  }
+  });
+}
+
+function drawCloud(c, t) {
+  const period = W + c.w + 24;
+  const x = ((c.x0 * W - t * c.spd) % period + period) % period - (c.w + 12);
+  const passes = c.back ? [[-1, cloudRamp], [1, cloudRampLit]] : [[1, cloudRampLit]];
+  for (const [i, ramp] of passes) {
+    const ox = i * Math.round(c.w * 0.3);
+    const oy = (i === 1 ? -1 : 0) * Math.max(1, Math.round(1 * S));
+    PK.pad(x + c.w / 2 + ox, c.y * H + oy, Math.round(c.w * 0.42), Math.round(c.ry * S), ramp, { seed: c.sd + (i + 1), r: Math.max(2, Math.round(c.rx * S * 0.55)) });
+  }
+}
+
+PK.fit(canvas, 132, (v) => {
+  W = v.W; H = v.H;
+  S = Math.max(0.62, Math.min(1.35, Math.min(W, H) / 132));
+  seaY = Math.round(H * 0.56);
+  cx = Math.round(W / 2);
+  build();
+  rain.setArea([0, -8, W, H]);
+});
+
+PK.loop((t, dt) => {
+  PK.blit(layout);
+
+  PK.stars(0, 0, W, Math.round(H * 0.5), Math.max(20, Math.round(W / 5)), t, ["#8a90c0", "#ffffff"], 11);
+
+  PK.sea(0, seaY, W, H, t, R.nightWater, 5);
+
+  const moonX = Math.round(W * MOONX);
+  for (let k = 0; k < 22; k++) {
+    const y = seaY + 1 + k;
+    if (y >= H) break;
+    const ph = t * 2 + k * 1.7;
+    if (Math.sin(ph * 1.3) < -0.2) continue;
+    const ox = Math.round(Math.sin(ph) * (1.5 + k * 0.45) + Math.sin(ph * 0.61 + k) * 2);
+    const w = 1 + (k % 3 === 0 ? 1 : 0);
+    PK.rect(moonX + ox - Math.floor(w / 2), y, w, 1, k % 3 === 0 ? "#6a9cc8" : "#2a5080");
+  }
+
+  const flick = 0.78 + 0.22 * Math.abs(Math.sin(t * 6.3) + 0.5 * Math.sin(t * 10.7));
+  PK.glow(lamp.x, lamp.y, Math.max(6, Math.round(18 * S)), "#ffd56a", 0.65 * flick, 4);
+  PK.disc(lamp.x, lamp.y, Math.max(2, Math.round(3 * S)), "#fff2c0");
+
+  const beamA = (t * (Math.PI * 2 / 18)) - Math.PI / 2;
+  const bl = Math.max(W, H);
+  PK.beam(lamp.x, lamp.y, beamA, bl, 0.105, ["#4a5a96", "#a8b8e8", "#f0f4ff"], 0.45);
+  PK.beam(lamp.x, lamp.y, beamA + Math.PI, bl, 0.105, ["#4a5a96", "#a8b8e8", "#f0f4ff"], 0.45);
+
+  for (const c of cloudDefs) drawCloud(c, t);
+
+  // rocks sit in the water: surf breaks at their waterlines
+  for (const nr of nearRocks) {
+    PK.rockFoam({ x: nr.x, w: nr.w, baseY: nr.base, top: () => nr.base - nr.h }, nr.base - 1, t, ["#cfe8f2", "#ffffff"], nr.seed);
+  }
+
+  if (rainOn) {
+    rain.step(dt);
+    rain.streaks(["#26365e", "#7c93c4"]);
+  }
+});
+</script>
+</body>
+</html>

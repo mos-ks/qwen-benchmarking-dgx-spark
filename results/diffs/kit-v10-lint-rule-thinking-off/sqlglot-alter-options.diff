@@ -1,0 +1,86 @@
+diff --git a/sqlglot/parser.py b/sqlglot/parser.py
+index e218cb5..b745ac6 100644
+--- a/sqlglot/parser.py
++++ b/sqlglot/parser.py
+@@ -9457,14 +9457,19 @@ class Parser:
+ 
+         actions = ensure_list(parser(self) if parser else None)
+         if actions or options:
+-            # More actions of a different kind may follow, e.g. ADD COLUMN a INT, DROP COLUMN b.
++            # Actions and table options may follow in any order, e.g. MySQL's
++            # ADD COLUMN a INT, AUTO_INCREMENT=5, ADD COLUMN b.
+             # The comma before them may have already been consumed by the previous parser
+-            while (
+-                self.ALTER_TABLE_MIXED_ACTIONS
+-                and (self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA)
+-                and not self._match_texts(self.PROPERTY_PARSERS, advance=False)
+-                and self._match_texts(self.ALTER_PARSERS)
++            while self.ALTER_TABLE_MIXED_ACTIONS and (
++                self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA
+             ):
++                if not self._match_texts(self.ALTER_PARSERS):
++                    # A clause the property parser rejects, e.g. PARTITION BY RANGE ..., stays a Command
++                    if properties := self._try_parse(self._parse_property):
++                        options.extend(ensure_list(properties))
++                        continue
++                    return self._parse_as_command(start)
++
+                 parser = self.ALTER_PARSERS[self._prev.text.upper()]
+                 parsed = ensure_list(self._try_parse(lambda: parser(self)))
+                 if not parsed or any(isinstance(action, exp.Command) for action in parsed):
+diff --git a/tests/dialects/test_mysql.py b/tests/dialects/test_mysql.py
+index 435f298..2407ac9 100644
+--- a/tests/dialects/test_mysql.py
++++ b/tests/dialects/test_mysql.py
+@@ -501,6 +501,12 @@ class TestMySQL(Validator):
+                 0,
+                 4,
+             ),
++            (
++                "ALTER TABLE t ADD COLUMN a INT, PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1)), ADD COLUMN b INT",
++                "ALTER TABLE t ADD COLUMN a INT, ADD COLUMN b INT PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1))",
++                2,
++                1,
++            ),
+             (
+                 "ALTER TABLE t ADD COLUMN x INT, ENGINE=InnoDB ROW_FORMAT=DYNAMIC",
+                 "ALTER TABLE t ADD COLUMN x INT, ENGINE=InnoDB, ROW_FORMAT=DYNAMIC",
+@@ -524,6 +530,38 @@ class TestMySQL(Validator):
+             "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ADD COLUMN c INT",
+         ).assert_is(exp.Alter)
+ 
++        for sql, expected, num_actions, num_options in (
++            (
++                "ALTER TABLE t ADD c INT, AUTO_INCREMENT=5, ADD d INT",
++                "ALTER TABLE t ADD COLUMN c INT, ADD COLUMN d INT, AUTO_INCREMENT=5",
++                2,
++                1,
++            ),
++            (
++                "ALTER TABLE t ADD COLUMN a INT, COMMENT='x', DROP COLUMN b, ENGINE=InnoDB",
++                "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, COMMENT='x', ENGINE=InnoDB",
++                2,
++                2,
++            ),
++            (
++                "ALTER TABLE t ADD COLUMN a INT, BOGUS=1, DROP COLUMN b",
++                "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, BOGUS=1",
++                2,
++                1,
++            ),
++        ):
++            with self.subTest(sql):
++                alter = self.validate_identity(sql, expected).assert_is(exp.Alter)
++                self.assertEqual(len(alter.args["actions"]), num_actions)
++                self.assertEqual(len(alter.args["options"]), num_options)
++
++        for sql in (
++            "ALTER TABLE t ADD COLUMN a INT, FOO BAR, ADD COLUMN b INT",
++            "ALTER TABLE t ADD COLUMN a INT, PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1) COMMENT = 'x'), ADD COLUMN b INT",
++        ):
++            with self.subTest(sql):
++                self.validate_identity(sql, check_command_warning=True)
++
+     def test_column_key_constraint(self):
+         self.validate_identity(
+             "CREATE TABLE t1 (id INT KEY AUTO_INCREMENT)",

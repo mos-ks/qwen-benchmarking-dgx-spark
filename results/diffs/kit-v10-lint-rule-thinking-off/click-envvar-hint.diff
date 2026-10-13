@@ -1,0 +1,212 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 7f1b485..0f36d72 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -24,6 +24,11 @@ Unreleased
+ - A command's short help no longer stops at an abbreviation such as `vs.` or `e.g.`
+   inside the first sentence. A period ends the sentence only when it closes the text
+   or the next word does not start in lowercase. {pr}`3865`
++- With `show_envvar`, an option whose `envvar` is a list or tuple names each
++  variable in single quotes, separated by a comma and a space, in error message
++  hints instead of showing the sequence's Python repr. An empty `envvar` (`""` or
++  `[]`) behaves like no `envvar` at all in error hints and on the help screen,
++  including falling back to the `auto_envvar_prefix` name.
+ 
+ ## Version 8.5.0
+ 
+diff --git a/src/click/core.py b/src/click/core.py
+index 9cf05a9..2202195 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3268,10 +3268,50 @@ class Option(Parameter):
+             value = value()
+         return value
+ 
++    def _normalized_envvar(self) -> str | cabc.Sequence[str] | None:
++        """Return :attr:`envvar` with empty values normalized to ``None``.
++
++        An empty string or an empty sequence of names behaves like no
++        ``envvar`` at all.
++        """
++        envvar = self.envvar
++
++        if isinstance(envvar, str):
++            return envvar or None
++
++        if envvar is not None and not tuple(envvar):
++            return None
++
++        return envvar
++
+     def get_error_hint(self, ctx: Context | None) -> str:
+         result = super().get_error_hint(ctx)
+-        if self.show_envvar and self.envvar is not None:
+-            result += f" (env var: '{self.envvar}')"
++
++        if self.show_envvar:
++            envvar = self._normalized_envvar()
++
++            if envvar is None:
++                if (
++                    self.allow_from_autoenv
++                    and ctx is not None
++                    and ctx.auto_envvar_prefix is not None
++                    and self.name
++                ):
++                    envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
++
++            envvars: tuple[str, ...] | None
++            if envvar is not None:
++                if isinstance(envvar, str):
++                    envvars = (envvar,)
++                else:
++                    envvars = tuple(str(d) for d in envvar)
++            else:
++                envvars = None
++
++            if envvars:
++                hint = ", ".join(f"'{var}'" for var in envvars)
++                result += f" (env var: {hint})"
++
+         return result
+ 
+     def _parse_decls(
+@@ -3437,7 +3477,7 @@ class Option(Parameter):
+         extra: types.OptionHelpExtra = {}
+ 
+         if self.show_envvar:
+-            envvar = self.envvar
++            envvar = self._normalized_envvar()
+ 
+             if envvar is None:
+                 if (
+diff --git a/tests/test_options_envvar_hint.py b/tests/test_options_envvar_hint.py
+new file mode 100644
+index 0000000..13663ff
+--- /dev/null
++++ b/tests/test_options_envvar_hint.py
+@@ -0,0 +1,124 @@
++import click
++
++
++def test_error_hint_single_envvar(runner):
++    cli = click.Command(
++        "cli",
++        params=[
++            click.Option(["--units"], envvar="UNITS", show_envvar=True, required=True)
++        ],
++    )
++    result = runner.invoke(cli)
++    assert result.exit_code == 2
++    assert "Error: Missing option '--units' (env var: 'UNITS')." in result.output
++
++
++def test_error_hint_multiple_envvars(runner):
++    cli = click.Command(
++        "cli",
++        params=[
++            click.Option(
++                ["--units"],
++                envvar=["WEATHER_UNITS", "UNITS"],
++                show_envvar=True,
++                required=True,
++            )
++        ],
++    )
++    result = runner.invoke(cli)
++    assert result.exit_code == 2
++    assert (
++        "Error: Missing option '--units' (env var: 'WEATHER_UNITS', 'UNITS')."
++        in result.output
++    )
++
++
++def test_error_hint_envvar_tuple(runner):
++    cli = click.Command(
++        "cli",
++        params=[
++            click.Option(
++                ["--units"],
++                envvar=("WEATHER_UNITS", "UNITS"),
++                show_envvar=True,
++                required=True,
++            )
++        ],
++    )
++    result = runner.invoke(cli)
++    assert result.exit_code == 2
++    assert (
++        "Error: Missing option '--units' (env var: 'WEATHER_UNITS', 'UNITS')."
++        in result.output
++    )
++
++
++def test_error_hint_empty_envvar_string(runner):
++    cli = click.Command(
++        "cli",
++        params=[
++            click.Option(
++                ["--units"], "units", envvar="", show_envvar=True, required=True
++            )
++        ],
++    )
++    result = runner.invoke(cli)
++    assert result.exit_code == 2
++    assert "Error: Missing option '--units'." in result.output
++
++
++def test_error_hint_empty_envvar_list(runner):
++    cli = click.Command(
++        "cli",
++        params=[click.Option(["--units"], envvar=[], show_envvar=True, required=True)],
++    )
++    result = runner.invoke(cli)
++    assert result.exit_code == 2
++    assert "Error: Missing option '--units'." in result.output
++
++
++def test_error_hint_empty_envvar_auto_prefix(runner):
++    cli = click.Command(
++        "cli",
++        params=[
++            click.Option(
++                ["--units"], "units", envvar="", show_envvar=True, required=True
++            )
++        ],
++    )
++    result = runner.invoke(cli, auto_envvar_prefix="TEST")
++    assert result.exit_code == 2
++    assert "Error: Missing option '--units' (env var: 'TEST_UNITS')." in result.output
++
++
++def test_help_empty_envvar_string(runner):
++    @click.command()
++    @click.option("--units", envvar="", show_envvar=True)
++    def cmd(units):
++        pass
++
++    result = runner.invoke(cmd, ["--help"])
++    assert not result.exception
++    assert "env var" not in result.output
++
++
++def test_help_empty_envvar_list(runner):
++    @click.command()
++    @click.option("--units", envvar=[], show_envvar=True)
++    def cmd(units):
++        pass
++
++    result = runner.invoke(cmd, ["--help"])
++    assert not result.exception
++    assert "env var" not in result.output
++
++
++def test_help_empty_envvar_auto_prefix(runner):
++    @click.command()
++    @click.option("--units", envvar="", show_envvar=True)
++    def cmd(units):
++        pass
++
++    result = runner.invoke(cmd, ["--help"], auto_envvar_prefix="TEST")
++    assert not result.exception
++    assert "env var: TEST_UNITS" in result.output

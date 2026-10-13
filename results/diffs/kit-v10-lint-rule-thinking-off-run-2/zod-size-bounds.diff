@@ -1,0 +1,623 @@
+diff --git a/packages/zod/src/v4/classic/tests/array.test.ts b/packages/zod/src/v4/classic/tests/array.test.ts
+index 5b62697e..0e20db1b 100644
+--- a/packages/zod/src/v4/classic/tests/array.test.ts
++++ b/packages/zod/src/v4/classic/tests/array.test.ts
+@@ -89,6 +89,133 @@ test("array.nonempty().max()", () => {
+   expect(() => schema.parse(["a", "a", "a"])).toThrow();
+ });
+ 
++test("oversized array fails its upper bound before any element is parsed", () => {
++  const schema = z.array(z.string().uuid()).max(100);
++  const result = schema.safeParse(Array(1_000_000).fill(0));
++  expect(result.success).toBe(false);
++  expect(result.error!.issues).toMatchInlineSnapshot(`
++    [
++      {
++        "code": "too_big",
++        "inclusive": true,
++        "maximum": 100,
++        "message": "Too big: expected array to have <=100 items",
++        "origin": "array",
++        "path": [],
++      },
++    ]
++  `);
++});
++
++test("oversized array skips the element schema and later checks", () => {
++  let elementRuns = 0;
++  let refineRuns = 0;
++  const schema = z
++    .array(
++      z.custom(() => {
++        elementRuns++;
++        return true;
++      })
++    )
++    .max(2)
++    .refine(() => {
++      refineRuns++;
++      return true;
++    });
++  const result = schema.safeParse(["a", "b", "c", "d"]);
++  expect(result.success).toBe(false);
++  expect(result.error!.issues.length).toBe(1);
++  expect(elementRuns).toBe(0);
++  expect(refineRuns).toBe(0);
++});
++
++test("array size prefilter honors a custom error message", () => {
++  const result = z
++    .array(z.string())
++    .max(2, { error: () => "custom too big" })
++    .safeParse(["a", "b", "c"]);
++  expect(result.error!.issues).toMatchInlineSnapshot(`
++    [
++      {
++        "code": "too_big",
++        "inclusive": true,
++        "maximum": 2,
++        "message": "custom too big",
++        "origin": "array",
++        "path": [],
++      },
++    ]
++  `);
++});
++
++test("oversized array reports no element issues and keeps only the size issue", () => {
++  const schema = z.object({ tags: z.array(z.number()).max(2) });
++  const result = schema.safeParse({ tags: ["a", "b", "c"] });
++  expect(result.error!.issues).toMatchInlineSnapshot(`
++    [
++      {
++        "code": "too_big",
++        "inclusive": true,
++        "maximum": 2,
++        "message": "Too big: expected array to have <=2 items",
++        "origin": "array",
++        "path": [
++          "tags",
++        ],
++      },
++    ]
++  `);
++});
++
++test("oversized array length() short-circuits with exact", () => {
++  const result = z.array(z.string()).length(2).safeParse(["a", "b", "c"]);
++  expect(result.error!.issues).toMatchInlineSnapshot(`
++    [
++      {
++        "code": "too_big",
++        "exact": true,
++        "inclusive": true,
++        "maximum": 2,
++        "message": "Too big: expected array to have exactly 2 items",
++        "origin": "array",
++        "path": [],
++      },
++    ]
++  `);
++});
++
++test("array with a non-size check before max defers the bound to the check phase", () => {
++  let overwriteRuns = 0;
++  const schema = z
++    .array(z.string())
++    .overwrite((arr) => {
++      overwriteRuns++;
++      return arr;
++    })
++    .max(2);
++  const result = schema.safeParse(["a", "b", "c"]);
++  expect(result.success).toBe(false);
++  expect(overwriteRuns).toBeGreaterThan(0);
++  expect(result.error!.issues[0].code).toBe("too_big");
++});
++
++test("array min + max only reports too_big when oversized", () => {
++  const result = z.array(z.string()).min(1).max(2).safeParse(["a", "b", "c"]);
++  expect(result.error!.issues.length).toBe(1);
++  expect(result.error!.issues[0].code).toBe("too_big");
++});
++
++test("array without an upper bound still collects element issues", () => {
++  const result = z.array(z.string()).safeParse(["a", 2, "c"]);
++  expect(result.error!.issues.length).toBe(1);
++  expect(result.error!.issues[0].code).toBe("invalid_type");
++});
++
++test("array invalid_type still fires when the input is not an array", () => {
++  const result = z.array(z.string()).max(2).safeParse("not an array");
++  expect(result.error!.issues[0].code).toBe("invalid_type");
++});
++
+ test("parse empty array in nonempty", () => {
+   expect(() =>
+     z
+diff --git a/packages/zod/src/v4/classic/tests/map.test.ts b/packages/zod/src/v4/classic/tests/map.test.ts
+index 0e443af9..819a137c 100644
+--- a/packages/zod/src/v4/classic/tests/map.test.ts
++++ b/packages/zod/src/v4/classic/tests/map.test.ts
+@@ -340,3 +340,76 @@ test("min/max", async () => {
+     ]
+   `);
+ });
++
++test("oversized map fails its upper bound before any entry is parsed", () => {
++  let keyRuns = 0;
++  let valueRuns = 0;
++  let refineRuns = 0;
++  const schema = z
++    .map(
++      z.custom(() => {
++        keyRuns++;
++        return true;
++      }),
++      z.custom(() => {
++        valueRuns++;
++        return true;
++      })
++    )
++    .max(2)
++    .refine(() => {
++      refineRuns++;
++      return true;
++    });
++  const result = schema.safeParse(
++    new Map([
++      ["a", "1"],
++      ["b", "2"],
++      ["c", "3"],
++    ])
++  );
++  expect(result.success).toBe(false);
++  expect(result.error!.issues).toMatchInlineSnapshot(`
++    [
++      {
++        "code": "too_big",
++        "inclusive": true,
++        "maximum": 2,
++        "message": "Too big: expected map to have <=2 entries",
++        "origin": "map",
++        "path": [],
++      },
++    ]
++  `);
++  expect(keyRuns).toBe(0);
++  expect(valueRuns).toBe(0);
++  expect(refineRuns).toBe(0);
++});
++
++test("oversized map size() short-circuits with exact", () => {
++  const result = z
++    .map(z.string(), z.string())
++    .size(2)
++    .safeParse(
++      new Map([
++        ["a", "1"],
++        ["b", "2"],
++        ["c", "3"],
++      ])
++    );
++  expect(result.error!.issues[0]).toMatchObject({ code: "too_big", exact: true, maximum: 2, origin: "map" });
++});
++
++test("map without an upper bound still collects entry issues", () => {
++  const result = z.map(z.string(), z.number()).safeParse(new Map([["a", "x" as any]]));
++  expect(result.error!.issues.length).toBeGreaterThan(0);
++  expect(result.error!.issues.some((i) => i.code === "invalid_type" || i.code === "invalid_element")).toBe(true);
++});
++
++test("map invalid_type still fires when the input is not a map", () => {
++  const result = z
++    .map(z.string(), z.string())
++    .max(2)
++    .safeParse([["a", "b"]]);
++  expect(result.error!.issues[0].code).toBe("invalid_type");
++});
+diff --git a/packages/zod/src/v4/classic/tests/set.test.ts b/packages/zod/src/v4/classic/tests/set.test.ts
+index ada864b1..82cacd3b 100644
+--- a/packages/zod/src/v4/classic/tests/set.test.ts
++++ b/packages/zod/src/v4/classic/tests/set.test.ts
+@@ -188,3 +188,55 @@ test("min/max", async () => {
+     ]
+   `);
+ });
++
++test("oversized set fails its upper bound before any element is parsed", () => {
++  let elementRuns = 0;
++  let refineRuns = 0;
++  const schema = z
++    .set(
++      z.custom(() => {
++        elementRuns++;
++        return true;
++      })
++    )
++    .max(2)
++    .refine(() => {
++      refineRuns++;
++      return true;
++    });
++  const result = schema.safeParse(new Set(["a", "b", "c", "d"]));
++  expect(result.success).toBe(false);
++  expect(result.error!.issues).toMatchInlineSnapshot(`
++    [
++      {
++        "code": "too_big",
++        "inclusive": true,
++        "maximum": 2,
++        "message": "Too big: expected set to have <=2 items",
++        "origin": "set",
++        "path": [],
++      },
++    ]
++  `);
++  expect(elementRuns).toBe(0);
++  expect(refineRuns).toBe(0);
++});
++
++test("oversized set size() short-circuits with exact", () => {
++  const result = z
++    .set(z.string())
++    .size(2)
++    .safeParse(new Set(["a", "b", "c"]));
++  expect(result.error!.issues[0]).toMatchObject({ code: "too_big", exact: true, maximum: 2, origin: "set" });
++});
++
++test("set without an upper bound still collects element issues", () => {
++  const result = z.set(z.string()).safeParse(new Set(["a", 2 as any, "c"]));
++  expect(result.error!.issues.length).toBe(1);
++  expect(result.error!.issues[0].code).toBe("invalid_type");
++});
++
++test("set invalid_type still fires when the input is not a set", () => {
++  const result = z.set(z.string()).max(2).safeParse(["a", "b", "c"]);
++  expect(result.error!.issues[0].code).toBe("invalid_type");
++});
+diff --git a/packages/zod/src/v4/core/checks.ts b/packages/zod/src/v4/core/checks.ts
+index 02383796..f73e6d22 100644
+--- a/packages/zod/src/v4/core/checks.ts
++++ b/packages/zod/src/v4/core/checks.ts
+@@ -39,13 +39,13 @@ export const $ZodCheck: core.$constructor<$ZodCheck<any>> = /*@__PURE__*/ core.$
+ );
+ 
+ /** Default `when` for size-based checks: run only on non-nullish values with a `size`. */
+-const _whenHasSize = (payload: schemas.ParsePayload): boolean => {
++export const _whenHasSize = (payload: schemas.ParsePayload): boolean => {
+   const val = payload.value;
+   return !util.nullish(val) && (val as any).size !== undefined;
+ };
+ 
+ /** Default `when` for length-based checks: run only on non-nullish values with a `length`. */
+-const _whenHasLength = (payload: schemas.ParsePayload): boolean => {
++export const _whenHasLength = (payload: schemas.ParsePayload): boolean => {
+   const val = payload.value;
+   return !util.nullish(val) && (val as any).length !== undefined;
+ };
+diff --git a/packages/zod/src/v4/core/compile.ts b/packages/zod/src/v4/core/compile.ts
+index 72b729c7..78290426 100644
+--- a/packages/zod/src/v4/core/compile.ts
++++ b/packages/zod/src/v4/core/compile.ts
+@@ -13,6 +13,7 @@ import {
+   isValidIPv6,
+   isValidJWT,
+   mergeValues,
++  sizeChecksPrefilter,
+   stripTabAndNewline,
+   urlHostnameOk,
+   urlProtocolOk,
+@@ -1551,6 +1552,29 @@ function generateNullableCheck(
+   return outputVar;
+ }
+ 
++// Lead size bounds mirror the runtime `sizePrefilter`: `sizeChecksPrefilter` reports the leading eligible size checks (shared guard the parse path uses too). Returns the bounds to emit so the caller prepends them before its element loop, which then runs only on in-bounds input; an oversized input short-circuits to INVALID and the wrapper discards the (never-built) value, so no element schema and no later check runs. Short-circuiting skips the check phase, so it is skipped when a lower-bound check or an overwrite needs the built value. `sizeExpr` is the raw-input count; classic array `.max()`/`.length()` compile to `max_length`/`length_equals`, set/map to `max_size`/`size_equals`.
++function sizePrefilterBounds(schema: SomeType): number[] {
++  const allChecks = schema._zod.def.checks as SupportedCheck[] | undefined;
++  if (!allChecks) return [];
++  // short-circuiting skips the check phase, so only short-circuit when no later check needs the built value
++  for (const ch of allChecks) {
++    const c = ch._zod.def.check;
++    if (c === "min_size" || c === "min_length" || c === "length_equals" || c === "size_equals" || c === "overwrite")
++      return [];
++  }
++  const eligible = sizeChecksPrefilter(allChecks as any);
++  if (!eligible) return [];
++  const bounds: number[] = [];
++  for (const ch of eligible) {
++    const maximum =
++      (ch._zod.def as { maximum?: number }).maximum ??
++      (ch._zod.def as { size?: number }).size ??
++      (ch._zod.def as { length?: number }).length;
++    bounds.push(maximum as number);
++  }
++  return bounds;
++}
++
+ function generateArrayCheck(
+   doc: Doc,
+   ctx: CompileContext,
+@@ -1561,6 +1585,9 @@ function generateArrayCheck(
+   const def = schema._zod.def as unknown as { element: SomeType };
+   doc.write(`if (!Array.isArray(${accessor})) return INVALID;`);
+ 
++  // upper size bound from the leading checks, emitted before the element loop so an oversized input never parses one
++  for (const maximum of sizePrefilterBounds(schema)) doc.write(`if (${accessor}.length > ${maximum}) return INVALID;`);
++
+   // Build a new array with validated/transformed elements.
+   const outputVar = buildsValue ? newVar(ctx) : null;
+   const iVar = newVar(ctx);
+@@ -2095,6 +2122,9 @@ function generateMapCheck(doc: Doc, ctx: CompileContext, schema: SomeType, acces
+ 
+   doc.write(`if (!(${accessor} instanceof Map)) return INVALID;`);
+ 
++  // upper size bound from the leading checks, emitted before the entry loop so an oversized input never parses one
++  for (const maximum of sizePrefilterBounds(schema)) doc.write(`if (${accessor}.size > ${maximum}) return INVALID;`);
++
+   const outputVar = newVar(ctx);
+   const kVar = newVar(ctx);
+   const valVar = newVar(ctx);
+@@ -2116,6 +2146,9 @@ function generateSetCheck(doc: Doc, ctx: CompileContext, schema: SomeType, acces
+ 
+   doc.write(`if (!(${accessor} instanceof Set)) return INVALID;`);
+ 
++  // upper size bound from the leading checks, emitted before the element loop so an oversized input never parses one
++  for (const maximum of sizePrefilterBounds(schema)) doc.write(`if (${accessor}.size > ${maximum}) return INVALID;`);
++
+   const outputVar = newVar(ctx);
+   const valVar = newVar(ctx);
+ 
+diff --git a/packages/zod/src/v4/core/schemas.ts b/packages/zod/src/v4/core/schemas.ts
+index 7f49e496..6eff075e 100644
+--- a/packages/zod/src/v4/core/schemas.ts
++++ b/packages/zod/src/v4/core/schemas.ts
+@@ -166,6 +166,9 @@ export interface _$ZodTypeInternals {
+   /** @internal The set of issues this schema might throw during type checking. */
+   isst: errors.$ZodIssueBase;
+ 
++  /** @internal Upper size bound (from the leading `.max()`/`.size()`/`.length()` checks) evaluated on the raw input before any element is parsed. Absent unless a leading size check fails. */
++  sizePrefilter?: ((payload: ParsePayload) => boolean | undefined) | undefined;
++
+   /** @internal Subject to change, not a public API. */
+   processJSONSchema?:
+     | ((ctx: ToJSONSchemaContext, json: JSONSchema.BaseSchema, params: ProcessParams) => void)
+@@ -1851,12 +1854,87 @@ function handleArrayResult(result: ParsePayload<any>, final: ParsePayload<any[]>
+   final.value[index] = result.value;
+ }
+ 
++/** The upper bound a size check enforces: `max_size`/`max_length` use `maximum`, `size_equals` uses `size`, `length_equals` uses `length`. */
++function sizeBound(def: checks.$ZodCheckDef): number | undefined {
++  const d = def as { maximum?: number; size?: number; length?: number };
++  return d.maximum ?? d.size ?? d.length;
++}
++
++/** A leading size check may short-circuit a container parse only when it is one of the four size classes, its `when` is the one init auto-defaults for that class (a custom `when` defers so earlier checks run first), it does not abort, and its bound is a non-negative integer. `sizeChecksPrefilter` and the compiled generator share this so runtime and fast path agree. */
++function sizeCheckEligible(ch: checks.$ZodCheck<never>): boolean {
++  const def = ch._zod.def;
++  if (
++    def.check !== "max_size" &&
++    def.check !== "size_equals" &&
++    def.check !== "max_length" &&
++    def.check !== "length_equals"
++  )
++    return false;
++  const expectedWhen =
++    def.check === "max_size" || def.check === "size_equals" ? checks._whenHasSize : checks._whenHasLength;
++  if (def.when && def.when !== expectedWhen) return false;
++  if (def.abort) return false;
++  const maximum = sizeBound(def);
++  return typeof maximum === "number" && Number.isInteger(maximum) && maximum >= 0;
++}
++
++/** The leading run of eligible size checks, or `undefined` when none are eligible. Stops at the first ineligible (non-size or deferred) check. */
++export function sizeChecksPrefilter(
++  checks: checks.$ZodCheck<never>[] | undefined
++): checks.$ZodCheck<never>[] | undefined {
++  if (!checks) return undefined;
++  const out: checks.$ZodCheck<never>[] = [];
++  for (const ch of checks) {
++    if (!sizeCheckEligible(ch)) break;
++    out.push(ch);
++  }
++  return out.length ? out : undefined;
++}
++
++/** Evaluate the eligible size checks against the raw input before any element is parsed: returns true when a bound is violated (issue pushed, later checks suppressed); undefined when none are violated. The offending check is the issue's `inst` and the container its `schema`, so a check's custom error wins and the container owns the issue (matching how a check's issue is attributed when it runs later). */
++export function sizePrefilter(
++  checks: checks.$ZodCheck<never>[] | undefined,
++  payload: ParsePayload,
++  expectedLength: number,
++  origin: errors.$ZodIssueTooBig["origin"],
++  inst: $ZodType
++): boolean | undefined {
++  if (!checks) return undefined;
++  for (const ch of checks) {
++    const def = ch._zod.def;
++    const maximum = sizeBound(def) as number;
++    if (expectedLength > maximum) {
++      const exact = def.check === "size_equals" || def.check === "length_equals";
++      payload.aborted = true;
++      payload.issues.push({
++        origin,
++        code: "too_big",
++        maximum,
++        inclusive: true,
++        ...(exact && { exact: true }),
++        input: payload.value,
++        inst: ch,
++        schema: inst,
++        continue: false,
++      });
++      return true;
++    }
++  }
++  return undefined;
++}
++
+ export const $ZodArray: core.$constructor<$ZodArray> = /*@__PURE__*/ core.$constructor("$ZodArray", (inst, def) => {
+   $ZodType.init(inst, def);
+ 
+   const memo = core.globalConfig.memoizer;
+   memo?.attach(inst);
+ 
++  // bound an oversized input before any element is parsed, so a too-long container fails on its size alone
++  const prefilterChecks = sizeChecksPrefilter(inst._zod.def.checks);
++  inst._zod.sizePrefilter = prefilterChecks
++    ? (payload: ParsePayload<any>) => sizePrefilter(prefilterChecks, payload, payload.value.length, "array", inst)
++    : undefined;
++
+   inst._zod.parse = (payload, ctx) => {
+     const input = payload.value;
+ 
+@@ -1871,6 +1949,8 @@ export const $ZodArray: core.$constructor<$ZodArray> = /*@__PURE__*/ core.$const
+       return payload;
+     }
+ 
++    if (inst._zod.sizePrefilter?.(payload)) return payload;
++
+     payload.value = memo ? memo.alloc(inst, payload, Array(input.length), ctx) : Array(input.length);
+     const proms: Promise<any>[] = [];
+     const abortEarly = ctx?.abortEarly;
+@@ -3443,6 +3523,11 @@ export const $ZodMap: core.$constructor<$ZodMap> = /*@__PURE__*/ core.$construct
+   const memo = core.globalConfig.memoizer;
+   memo?.attach(inst);
+ 
++  const prefilterChecks = sizeChecksPrefilter(inst._zod.def.checks);
++  inst._zod.sizePrefilter = prefilterChecks
++    ? (payload: ParsePayload<any>) => sizePrefilter(prefilterChecks, payload, payload.value.size, "map", inst)
++    : undefined;
++
+   inst._zod.parse = (payload, ctx) => {
+     const input = payload.value;
+     if (!(input instanceof Map)) {
+@@ -3456,6 +3541,8 @@ export const $ZodMap: core.$constructor<$ZodMap> = /*@__PURE__*/ core.$construct
+       return payload;
+     }
+ 
++    if (inst._zod.sizePrefilter?.(payload)) return payload;
++
+     const proms: Promise<any>[] = [];
+     payload.value = memo ? memo.alloc(inst, payload, new Map(), ctx) : new Map();
+     const abortEarly = ctx?.abortEarly;
+@@ -3555,6 +3642,11 @@ export const $ZodSet: core.$constructor<$ZodSet> = /*@__PURE__*/ core.$construct
+   const memo = core.globalConfig.memoizer;
+   memo?.attach(inst);
+ 
++  const prefilterChecks = sizeChecksPrefilter(inst._zod.def.checks);
++  inst._zod.sizePrefilter = prefilterChecks
++    ? (payload: ParsePayload<any>) => sizePrefilter(prefilterChecks, payload, payload.value.size, "set", inst)
++    : undefined;
++
+   inst._zod.parse = (payload, ctx) => {
+     const input = payload.value;
+     if (!(input instanceof Set)) {
+@@ -3567,6 +3659,8 @@ export const $ZodSet: core.$constructor<$ZodSet> = /*@__PURE__*/ core.$construct
+       return payload;
+     }
+ 
++    if (inst._zod.sizePrefilter?.(payload)) return payload;
++
+     const proms: Promise<any>[] = [];
+     payload.value = memo ? memo.alloc(inst, payload, new Set(), ctx) : new Set();
+     const abortEarly = ctx?.abortEarly;
+diff --git a/packages/zod/src/v4/core/tests/compile.test.ts b/packages/zod/src/v4/core/tests/compile.test.ts
+index e87670be..d9fccffa 100644
+--- a/packages/zod/src/v4/core/tests/compile.test.ts
++++ b/packages/zod/src/v4/core/tests/compile.test.ts
+@@ -310,6 +310,94 @@ test("array of objects", () => {
+   invalid(aot, [{}]);
+ });
+ 
++test("oversized array short-circuits before elements are compiled to run", () => {
++  let elementRuns = 0;
++  let refineRuns = 0;
++  const schema = z
++    .array(
++      z.custom(() => {
++        elementRuns++;
++        return true;
++      })
++    )
++    .max(2)
++    .refine(() => {
++      refineRuns++;
++      return true;
++    });
++  const compiled = compile(schema);
++  expect(compiled.safeParse(["a", "b", "c"]).success).toBe(false);
++  expect(elementRuns).toBe(0);
++  expect(refineRuns).toBe(0);
++  expectMatch(schema, ["a", "b"]);
++  expectMatch(schema, ["a", "b", "c"]);
++});
++
++test("oversized set short-circuits before elements run", () => {
++  let elementRuns = 0;
++  const schema = z
++    .set(
++      z.custom(() => {
++        elementRuns++;
++        return true;
++      })
++    )
++    .max(2);
++  const compiled = compile(schema);
++  expect(compiled.safeParse(new Set(["a", "b", "c"])).success).toBe(false);
++  expect(elementRuns).toBe(0);
++  expectMatch(schema, new Set(["a"]));
++  expectMatch(schema, new Set(["a", "b", "c"]));
++});
++
++test("oversized map short-circuits before entries run", () => {
++  let valueRuns = 0;
++  const schema = z
++    .map(
++      z.string(),
++      z.custom(() => {
++        valueRuns++;
++        return true;
++      })
++    )
++    .max(2);
++  const compiled = compile(schema);
++  expect(
++    compiled.safeParse(
++      new Map([
++        ["a", "1"],
++        ["b", "2"],
++        ["c", "3"],
++      ])
++    ).success
++  ).toBe(false);
++  expect(valueRuns).toBe(0);
++  expectMatch(schema, new Map([["a", "1"]]));
++});
++
++test("compiled array without an upper bound still runs elements", () => {
++  const aot = compile(z.array(z.string()));
++  expect(valid(aot, ["a", "b"])).toEqual(["a", "b"]);
++  invalid(aot, ["a", 1]);
++});
++
++test("compiled array invalid_type still fires for non-array input", () => {
++  const aot = compile(z.array(z.string()).max(2));
++  invalid(aot, "not array");
++});
++
++test("compiled array with a non-size check before max falls back to the runtime", () => {
++  const schema = z
++    .array(z.string())
++    .check(z.overwrite((arr) => arr))
++    .max(2);
++  const compiled = compile(schema);
++  // oversized: fast path declines (overwrite precedes the bound), the runtime still rejects
++  expect(compiled.safeParse(["a", "b", "c"]).success).toBe(false);
++  expectMatch(schema, ["a", "b", "c"]);
++  expectMatch(schema, ["a", "b"]);
++});
++
+ // === Object ===
+ 
+ test("simple object", () => {

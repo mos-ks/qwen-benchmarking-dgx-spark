@@ -134,6 +134,8 @@ def prepare_case(case: dict, out: Path) -> Path:
         subprocess.run(
             ["npm", "install", "--silent", "--no-audit", "--no-fund"],
             cwd=ws,
+            # The scaffolds' few packages are in the npm cache; runs must also work with the network off.
+            env={**os.environ, "npm_config_prefer_offline": "true"},
             capture_output=True,
             check=False,
         )
@@ -141,11 +143,16 @@ def prepare_case(case: dict, out: Path) -> Path:
     return ws
 
 
-def run_case(case: dict, out: Path, server: str = SERVER) -> str:
+def run_case(case: dict, out: Path, server: str = SERVER, harness: str = "opencode") -> str:
     ws = prepare_case(case, out)
     brief = out / f"{case['id']}.brief.txt"
+    runner = (
+        [str(HERE / "run_dsh_agent.py"), str(brief), str(ws)]
+        if harness == "dsh"
+        else [str(HERE / "run_server_agent.py"), server, str(brief), str(ws)]
+    )
     agent = subprocess.run(
-        [sys.executable, "-I", str(HERE / "run_server_agent.py"), server, str(brief), str(ws)],
+        [sys.executable, "-I", *runner],
         capture_output=True,
         text=True,
         check=False,
@@ -159,6 +166,12 @@ def main() -> None:
     ap.add_argument("cases", nargs="*")
     ap.add_argument("--parallel", type=int, default=2)
     ap.add_argument("--server", default=SERVER, help="OpenCode server to run the agent on")
+    ap.add_argument(
+        "--harness",
+        choices=("opencode", "dsh"),
+        default="opencode",
+        help="opencode: the server at --server; dsh: DeepSeek Harness headless (run_dsh_agent.py)",
+    )
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--prepare", action="store_true")
     mode.add_argument("--rescore", action="store_true")
@@ -172,7 +185,7 @@ def main() -> None:
             if a.prepare
             else rescore_case
             if a.rescore
-            else lambda c, o: run_case(c, o, a.server)
+            else lambda c, o: run_case(c, o, a.server, a.harness)
         )
         for line in ex.map(lambda c: run(c, out), cases):
             print(line, flush=True)

@@ -1282,5 +1282,77 @@
   "outcome": "done",
   "note": "striped tower, a beam sweeping across the sky, moon, clouds, rain, surf, foreground rocks and a lit cottage; a row of garbled pixels runs along the bottom edge, and a dotted spray column stands in the sea like a glitch",
   "finished": "2026-10-12T10:32+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule, thinking off after the plan \u00b7 #1",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule, thinking off after the plan",
+  "attempt": "#1",
+  "minutes": 18.1,
+  "score": 6.5,
+  "outcome": "done",
+  "note": "dusk sky in dithered bands with hills, wind streaks and falling leaves, and a terracotta pot on a long plank bench; the trunk is a tangle with a limb crossing out of the pot like an X, there are only four small foliage pads, and the moon is cut off at the edge",
+  "finished": "2026-10-12T21:11+02:00"
+ },
+ {
+  "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule, thinking off after the plan \u00b7 #1",
+  "brief": "Lighthouse",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule, thinking off after the plan",
+  "attempt": "#1",
+  "minutes": 25.2,
+  "score": 7.0,
+  "outcome": "done",
+  "note": "striped tower with a lit lantern and a sweeping beam, haloed moon, clouds, rain and a lit cottage; the rock is one wide flat slab, the surf is a flat white strip, and the lower sea is empty",
+  "finished": "2026-10-12T21:38+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule, thinking off after the plan \u00b7 #2",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule, thinking off after the plan",
+  "attempt": "#2",
+  "minutes": 9.1,
+  "score": 7.5,
+  "outcome": "done",
+  "note": "clear daytime scene: a curved trunk with eight foliage pads, a glazed blue pot on a wooden stand, sun and wind streaks; the wind streaks are drawn over the tree, and the sky and ground are flat bands",
+  "finished": "2026-10-13T00:35+02:00"
+ },
+ {
+  "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule, thinking off after the plan \u00b7 #2",
+  "brief": "Lighthouse",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule, thinking off after the plan",
+  "attempt": "#2",
+  "minutes": 26.0,
+  "score": 5.0,
+  "outcome": "done",
+  "note": "no tower: a lantern sits halfway up the cliff and its beam crosses the whole frame into the sea; moon, clouds, rain, a cottage and reflections on the water are there",
+  "finished": "2026-10-13T01:02+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule, thinking off after the plan \u00b7 #3",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule, thinking off after the plan",
+  "attempt": "#3",
+  "minutes": 26.4,
+  "score": 6.0,
+  "outcome": "done",
+  "note": "dusk sky with a haloed moon and a stone pedestal, but a second blue pot floats out of the trunk in mid-air, the foliage pads are flat blobs, and the lower third is a bare dark plain",
+  "finished": "2026-10-13T01:30+02:00"
+ },
+ {
+  "run": "Lighthouse \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10 + lint rule, thinking off after the plan \u00b7 #3",
+  "brief": "Lighthouse",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10 + lint rule, thinking off after the plan",
+  "attempt": "#3",
+  "minutes": 26.5,
+  "score": 6.0,
+  "outcome": "done",
+  "note": "a short, thin striped tower half hidden behind a small rock, a beam that barely shows, stars, moon and rain; the sea fills the lower half, crossed by a flat surf strip",
+  "finished": "2026-10-13T01:57+02:00"
  }
 ]

@@ -58,6 +58,38 @@ benchmark once, one session at a time, offline, with the same config the local c
 
 ![Best run per brief](results/charts/best_per_brief.png)
 
+## Two speed experiments: DeepSeek Harness and thinking off (2026-10-12/13)
+
+Both ran the same model (Qwen3.8-Flash-Next on the Spark), one session at a time, against the live kit.
+**Neither is adopted: the live kit stays.** Pixel-art scores are by Opus 5.5, which knew which setup made
+each picture (not blind).
+
+| Setup | Coding: mean hidden-test score | Minutes on the 10 cases every run covered (Opus 41.1) | Bonsai | Lighthouse |
+|---|---|---|---|---|
+| Live kit, full run (morning) | 1.00 | 72.0 (1.75x) | 8.0, 7.0 | 7.0, 7.5 |
+| Live kit, rerun beside DeepSeek Harness | 1.00 | 82.8 (2.0x) | | |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 0.2.0-rc.2, thinking low | 0.90 | 92.6 (2.25x) | | |
+| Live kit, thinking off after the plan, run 1 | 1.00 | 41.4 (1.0x) | 6.5 | 7.0 |
+| Live kit, thinking off after the plan, run 2 | 0.96 | 120.3 (2.9x) | 7.5, 6.0 | 5.0, 6.0 |
+
+- **DeepSeek Harness** (headless profile, the kit's `AGENTS.md` and skills, telemetry and web tools off,
+  thinking low on every request) was slower on 7 of the 10 cases, often 2 to 3 times on the small ones,
+  with about twice the tool calls. It quit `habits-api` after the first test: the model answered "No
+  response requested." with no tool call, which ends a headless turn. Its `notes-fullstack` rejects
+  partial updates (0.7). The run was stopped after 11 cases as not worth finishing.
+- **Thinking off after the plan is not faster, it swings.** Run 1 matched Opus's time on those 10 cases;
+  run 2 took 2.9 times. Without thinking, the model loops when it is stuck: on `splitter-feature` it ran
+  378 shell commands (207 with errors), reran the same ad-hoc test script 35 times and hit the 45-minute
+  limit at 0.56; `habits-api` took 33.5 minutes against 6.9 in run 1. Zod scored 0.0 and 0.4 (the live
+  kit: 0.8). Pixel art dropped too: a mean of 6.3 over six runs against the live kit's 7.4, with one
+  lighthouse missing its tower.
+- **One real-repository detail went the other way:** run 2 is the first Qwen run whose Click change
+  leaves error messages alone where the request did not ask for a change. All its real-repository
+  changes pass the repositories' lint, format and type gates.
+- **A memory-watchdog stop mid-run is a harness fault, not a model one.** A GPU text-to-speech job that
+  starts at 20:00 stopped vLLM during the live kit's `splitter-feature` run (0.89); the rerun scored 1.0.
+  The serving recipe's supervisor now restarts the server after such a stop.
+
 ## Headline results
 
 One configuration, all four briefs: the shipped setup is a single harness and kit version, so it
@@ -504,6 +536,7 @@ Full numbers: [`results/data/critic_replay.md`](results/data/critic_replay.md).
 - Full run of the live kit on every benchmark (2026-10-12): 16 of 17 coding cases at 1.0, Zod 0.8;
   pixel art 8.0, 7.0, 7.0, 7.5, 6.5, 8.0 (mean 7.3). The coding bar is met; 8 on every pixel-art brief
   is not, and no configuration has met it in 81 runs.
+- DeepSeek Harness and thinking off after the plan (2026-10-12/13): neither beats the live kit; thinking off is fast in one run and 2.9 times Opus's time in the next, and lowers pixel art to a mean of 6.3. See [Two speed experiments](#two-speed-experiments-deepseek-harness-and-thinking-off-2026-1012-13).
 - This repository is updated as runs finish.
 
 ## Reproduce

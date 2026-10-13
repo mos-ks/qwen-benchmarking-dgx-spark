@@ -1,0 +1,98 @@
+diff --git a/sqlglot/parser.py b/sqlglot/parser.py
+index e218cb5..91feb1d 100644
+--- a/sqlglot/parser.py
++++ b/sqlglot/parser.py
+@@ -1922,6 +1922,9 @@ class Parser:
+     # Whether an ALTER can combine different actions, e.g. ADD COLUMN a INT, DROP COLUMN b
+     ALTER_TABLE_MIXED_ACTIONS: t.ClassVar = False
+ 
++    # Whether table options may be interleaved with actions, e.g. MySQL's ADD c INT, AUTO_INCREMENT=5, ADD d INT
++    ALTER_TABLE_MIXED_OPTIONS: t.ClassVar = False
++
+     # Whether an ALTER TABLE needs an action, e.g. MySQL's ALTER TABLE t ENGINE=InnoDB has none
+     ALTER_TABLE_REQUIRES_ACTION: t.ClassVar = True
+ 
+@@ -9457,14 +9460,29 @@ class Parser:
+ 
+         actions = ensure_list(parser(self) if parser else None)
+         if actions or options:
+-            # More actions of a different kind may follow, e.g. ADD COLUMN a INT, DROP COLUMN b.
++            # More actions or, in dialects like MySQL, table options may follow, e.g.
++            # ADD COLUMN a INT, AUTO_INCREMENT=5, DROP COLUMN b.
+             # The comma before them may have already been consumed by the previous parser
+-            while (
+-                self.ALTER_TABLE_MIXED_ACTIONS
+-                and (self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA)
+-                and not self._match_texts(self.PROPERTY_PARSERS, advance=False)
+-                and self._match_texts(self.ALTER_PARSERS)
++            while self.ALTER_TABLE_MIXED_ACTIONS and (
++                self._match(TokenType.COMMA) or self._prev.token_type == TokenType.COMMA
+             ):
++                if (
++                    self.ALTER_TABLE_MIXED_OPTIONS
++                    and not self._match_texts(self.ALTER_PARSERS, advance=False)
++                    and (more_properties := self._try_parse(self._parse_properties))
++                ):
++                    # A bare key=value blob, like FOODBAR=5, is not a real table option
++                    if any(type(p) is exp.Property for p in more_properties.expressions):
++                        return self._parse_as_command(start)
++
++                    options.extend(more_properties.expressions)
++                    continue
++
++                if self._match_texts(self.PROPERTY_PARSERS, advance=False) or not self._match_texts(
++                    self.ALTER_PARSERS
++                ):
++                    break
++
+                 parser = self.ALTER_PARSERS[self._prev.text.upper()]
+                 parsed = ensure_list(self._try_parse(lambda: parser(self)))
+                 if not parsed or any(isinstance(action, exp.Command) for action in parsed):
+diff --git a/sqlglot/parsers/mysql.py b/sqlglot/parsers/mysql.py
+index 93c7913..8d1d829 100644
+--- a/sqlglot/parsers/mysql.py
++++ b/sqlglot/parsers/mysql.py
+@@ -307,6 +307,7 @@ class MySQLParser(parser.Parser):
+ 
+     ALTER_DROP_REQUIRES_COLUMN = False
+     ALTER_TABLE_MIXED_ACTIONS = True
++    ALTER_TABLE_MIXED_OPTIONS = True
+     ALTER_TABLE_REQUIRES_ACTION = False
+     LOG_DEFAULTS_TO_LN = True
+     STRING_ALIASES = True
+diff --git a/tests/dialects/test_mysql.py b/tests/dialects/test_mysql.py
+index 435f298..df27152 100644
+--- a/tests/dialects/test_mysql.py
++++ b/tests/dialects/test_mysql.py
+@@ -524,6 +524,31 @@ class TestMySQL(Validator):
+             "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ADD COLUMN c INT",
+         ).assert_is(exp.Alter)
+ 
++    def test_alter_options_between_actions(self):
++        alter = self.validate_identity(
++            "ALTER TABLE t ADD c INT, AUTO_INCREMENT=5, ADD d INT",
++            "ALTER TABLE t ADD COLUMN c INT, ADD COLUMN d INT, AUTO_INCREMENT=5",
++        ).assert_is(exp.Alter)
++        self.assertEqual(len(alter.args["actions"]), 2)
++        self.assertTrue(all(isinstance(a, exp.ColumnDef) for a in alter.args["actions"]))
++        self.assertEqual(len(alter.args["options"]), 1)
++        self.assertIsInstance(alter.args["options"][0], exp.AutoIncrementProperty)
++
++        self.validate_identity(
++            "ALTER TABLE t ADD COLUMN a INT, COMMENT='x', DROP COLUMN b, ENGINE=InnoDB, ADD COLUMN c INT",
++            "ALTER TABLE t ADD COLUMN a INT, DROP COLUMN b, ADD COLUMN c INT, COMMENT='x', ENGINE=InnoDB",
++        ).assert_is(exp.Alter)
++
++        for sql in (
++            "ALTER TABLE t ADD c INT, FOODBAR=5, ADD d INT",
++            "ALTER TABLE t ADD c INT, SOME_RANDOM_CLAUSE foo, ADD d INT",
++        ):
++            with self.subTest(sql):
++                command = self.validate_identity(sql, check_command_warning=True).assert_is(
++                    exp.Command
++                )
++                self.assertEqual(command.this, "ALTER")
++
+     def test_column_key_constraint(self):
+         self.validate_identity(
+             "CREATE TABLE t1 (id INT KEY AUTO_INCREMENT)",

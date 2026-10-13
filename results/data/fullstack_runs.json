@@ -520,5 +520,302 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
   "score": 1.0,
   "seconds": 90
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 1138
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "duration-module",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 185
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "garden-feature",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 274
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 0.0,
+  "seconds": 254,
+  "note": "the harness ended the session after the first test: the model answered \"No response requested.\" with no tool call, which ends a headless DeepSeek Harness turn, so the server was never written"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ledger-cents",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 161
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 0.7,
+  "seconds": 1450,
+  "note": "PATCH rejects a partial update (\"title is required\"), which fails the pagination, concurrency and restart checks"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 1710
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ringbuf-c",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 108
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 881
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "status-page",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 706
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "wordfreq-cli",
+  "arm": "Qwen3.8-Flash-Next + DeepSeek Harness 0.2.0-rc.2, low thinking, serial",
+  "score": 1.0,
+  "seconds": 138
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "duration-module",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 90
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "garden-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 210
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 1026
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ledger-cents",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 55
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 866
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ringbuf-c",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 40
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 911
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "status-page",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 1031
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "wordfreq-cli",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, serial",
+  "score": 1.0,
+  "seconds": 60
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 420
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "duration-module",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 45
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "garden-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 60
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 415
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ledger-cents",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 35
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 1141
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 405
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ringbuf-c",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 40
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 365
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "status-page",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 651
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "wordfreq-cli",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 45
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "board-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 1121
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "duration-module",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 40
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "garden-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 85
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "habits-api",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 2011
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ledger-cents",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 45
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "notes-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 1636
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "plants-fullstack",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 866
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ringbuf-c",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 25
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "splitter-feature",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 0.556,
+  "seconds": 2703,
+  "note": "stopped by the 45-minute limit: without thinking it ran 378 shell commands, 207 of them with errors, and the same ad-hoc test script 35 times; the page has no member field labelled by name, so the browser check fails, and its own tests do not pass"
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "status-page",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 270
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "wordfreq-cli",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
+  "score": 1.0,
+  "seconds": 50
  }
 ]
