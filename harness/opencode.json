@@ -43,7 +43,8 @@
     "question": "deny",
     "external_directory": {
       "*": "deny",
-      "~/.agents/skills/**": "allow"
+      "~/.agents/skills/**": "allow",
+      "~/AppData/Local/opencode-harness/**": "allow"
     },
     "edit": {
       "*": "allow",

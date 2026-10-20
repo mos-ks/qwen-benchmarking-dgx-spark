@@ -1354,5 +1354,41 @@
   "outcome": "done",
   "note": "a short, thin striped tower half hidden behind a small rock, a beam that barely shows, stars, moon and rain; the sea fills the lower half, crossed by a flat surf strip",
   "finished": "2026-10-13T01:57+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10.1 \u00b7 #1",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10.1",
+  "attempt": "#1",
+  "minutes": 4.4,
+  "score": 0.0,
+  "outcome": "no output",
+  "note": "wrote its art plan (ART.md), then ended the turn with a made-up \"<system_warning>Discarded invalid parameters</system_warning>\" and no page; the supervisor acts only once a page exists, so nothing sent it back",
+  "finished": "2026-10-16T14:03+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10.1 \u00b7 #2",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10.1",
+  "attempt": "#2",
+  "minutes": 22.5,
+  "score": 6.5,
+  "outcome": "done",
+  "note": "sunset over a dithered green field with a small windswept tree on a rock slab; the tree is small for the frame, the blue pot is a flat wedge and the lower half is an empty dithered plain",
+  "finished": "2026-10-16T14:37+02:00"
+ },
+ {
+  "run": "Bonsai \u00b7 Qwen3.8-Flash-Next \u00b7 kit v10.1 \u00b7 #3",
+  "brief": "Bonsai",
+  "model": "Qwen3.8-Flash-Next",
+  "kit": "kit v10.1",
+  "attempt": "#3",
+  "minutes": 23.4,
+  "score": 7.5,
+  "outcome": "done",
+  "note": "daytime sky with clouds and drifting leaves, a large S-curved trunk with four rounded foliage pads in a terracotta pot; the trunk is smooth and tubular and the bottom quarter is a flat dark band",
+  "finished": "2026-10-16T15:02+02:00"
  }
 ]

@@ -19,6 +19,7 @@ if ($env:ENDPOINT) { $Endpoint = $env:ENDPOINT }
 $Searx = 'http://your-server:8080'
 if ($env:SEARXNG_URL) { $Searx = $env:SEARXNG_URL }
 $OpencodeVersion = '1.18.35'
+$PlaywrightCliVersion = '0.1.22'
 $Kit = Join-Path $HOME 'local-coder-kit'
 $Bin = Join-Path $HOME '.local\bin'
 $OcDir = Join-Path $HOME '.config\opencode'
@@ -67,6 +68,9 @@ RefreshPath
 $npmBin = Join-Path $env:APPDATA 'npm'
 if (-not (Have 'opencode.cmd')) { $env:Path = "$npmBin;$env:Path" }
 Write-Host ("OpenCode " + (& opencode.cmd --version))
+# The agent clicks through apps with playwright-cli (the playwright-cli skill); without it, it skipped
+# looking at the app it was asked to check.
+& npm.cmd install -g "@playwright/cli@$PlaywrightCliVersion" --no-fund --no-audit --loglevel=error | Out-Host
 
 # VS Code's opencode extension types `opencode` into a PowerShell terminal, which picks npm's
 # opencode.ps1 shim, and Windows' default execution policy (Restricted) blocks every script.
@@ -136,6 +140,7 @@ $launcher = "@echo off`r`n" +
   "set VISUAL_SUPERVISOR_TARGET=9`r`n" +
   "set VISUAL_SUPERVISOR_PLAN_EFFORT=xhigh`r`n" +
   "if not defined LOOK_ENDPOINT set LOOK_ENDPOINT=$Endpoint`r`n" +
+  "if not defined PLAYWRIGHT_MCP_BROWSER set PLAYWRIGHT_MCP_BROWSER=chromium`r`n" +
   "call opencode.cmd %*`r`n"
 WriteText (Join-Path $Bin 'spark-code.cmd') $launcher
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -157,7 +162,11 @@ Remove-Item $empty -ErrorAction SilentlyContinue
 
 Step 'installing Chromium for the screenshot critic'
 & uv.exe run --quiet --with playwright==1.62.0 playwright install chromium | Out-Host
-if ($LASTEXITCODE -eq 0) { Write-Host 'Chromium ready' } else { Write-Host 'Chromium could not be installed; the screenshot critic stays off until it is.' }
+$lookBrowser = $LASTEXITCODE
+# playwright-cli opens Google Chrome unless told otherwise; spark-code and the VS Code terminals point it at
+# its own Chromium, installed here.
+& playwright-cli.cmd install-browser chromium | Out-Host
+if ($lookBrowser -eq 0 -and $LASTEXITCODE -eq 0) { Write-Host 'Chromium ready' } else { Write-Host 'Chromium could not be installed; the screenshot critic and playwright-cli stay off until it is.' }
 
 Step 'VS Code'
 $code = $null
@@ -173,7 +182,8 @@ if (-not $code) {
   Write-Host 'opencode extension installed'
   $env_ = [ordered]@{
     OPENCODE_DISABLE_CLAUDE_CODE = '1'; VISUAL_SUPERVISOR_TARGET = '9'; VISUAL_SUPERVISOR_PLAN_EFFORT = 'xhigh'
-    LOOK_ENDPOINT = $Endpoint; PATH = '${env:USERPROFILE}\.local\bin;${env:APPDATA}\npm;${env:PATH}'
+    LOOK_ENDPOINT = $Endpoint; PLAYWRIGHT_MCP_BROWSER = 'chromium'
+    PATH = '${env:USERPROFILE}\.local\bin;${env:APPDATA}\npm;${env:PATH}'
   }
   $settings = Join-Path $env:APPDATA 'Code\User\settings.json'
   New-Item -ItemType Directory -Force -Path (Split-Path $settings -Parent) | Out-Null
@@ -199,6 +209,61 @@ if (-not $code) {
     WriteText $settings ($obj | ConvertTo-Json -Depth 20)
     Write-Host "terminal settings written to $settings"
   }
+}
+
+Step 'checking that commands always return'
+# The harness runs every agent command through run.ps1 so that a process the command leaves running (a
+# browser, a dev server) cannot keep the command open forever. This runs the installed plugin's wrapper,
+# in the PowerShell OpenCode will use (pwsh when installed, else Windows PowerShell), on three probes the
+# way OpenCode would, with its output piped: one leaves ping running for 30 s and must still return at
+# once, one must hand back exit code 3, and one must see no keyboard (input from NUL, as in OpenCode).
+$probeShell = (Get-Command pwsh.exe -ErrorAction SilentlyContinue).Source
+if (-not $probeShell) { $probeShell = (Get-Command powershell.exe).Source }
+$probeDir = Join-Path $env:TEMP "spark-code-probe-$Stamp"
+New-Item -ItemType Directory -Force -Path $probeDir | Out-Null
+# .mjs, so Node loads the plugin as an ES module wherever it sits.
+Copy-Item $plugin (Join-Path $probeDir 'plugin.mjs')
+$gen = Join-Path $probeDir 'wrap.mjs'
+WriteText $gen @'
+import { writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+const [plugin, out, ...command] = process.argv.slice(2);
+const { VisualSupervisor } = await import(pathToFileURL(plugin).href);
+const hooks = await VisualSupervisor({ client: {}, $: () => {}, directory: process.cwd() });
+const output = { args: { command: command.join(" ") } };
+await hooks["tool.execute.before"]({ tool: "bash", sessionID: "probe", callID: "probe" }, output);
+writeFileSync(out, output.args.command);
+'@
+$probes = [ordered]@{
+  linger = "Start-Process -NoNewWindow ping -ArgumentList '-n','30','127.0.0.1' | Out-Null; 'probe started'"
+  exit   = 'cmd /c exit 3'
+  # No double quotes in the probes: Windows PowerShell 5.1 passes them to node.exe mangled.
+  stdin  = "node -e 'process.exit(process.stdin.isTTY ? 5 : 0)'"
+}
+$ErrorActionPreference = 'Continue'
+$genOut = ''
+foreach ($name in $probes.Keys) {
+  $genOut += & node.exe $gen (Join-Path $probeDir 'plugin.mjs') (Join-Path $probeDir "$name.ps1") $probes[$name] 2>&1 | Out-String
+}
+$results = @{}
+foreach ($name in $probes.Keys) {
+  $file = Join-Path $probeDir "$name.ps1"
+  if (-not (Test-Path $file)) { $results[$name] = @{ secs = -1; code = -1; out = 'not generated' }; continue }
+  $t0 = Get-Date
+  # The way OpenCode runs a command: its text through -Command, output piped (no -File, so no execution policy).
+  $o = & $probeShell -NoLogo -NoProfile -NonInteractive -Command ([IO.File]::ReadAllText($file)) 2>&1 | Out-String
+  $results[$name] = @{ secs = [int]((Get-Date) - $t0).TotalSeconds; code = $LASTEXITCODE; out = $o.Trim() }
+}
+$ErrorActionPreference = 'Stop'
+Remove-Item $probeDir -Recurse -Force -ErrorAction SilentlyContinue
+$ok = ($results.linger.out -match 'probe started' -and $results.linger.secs -lt 15) -and ($results.exit.code -eq 3) -and ($results.stdin.code -eq 0)
+if ($ok) {
+  Write-Host "agent commands return even when they leave a process running ($($results.linger.secs) s), exit codes come through, no keyboard (shell: $probeShell)"
+} else {
+  Write-Host 'COMMAND CHECK FAILED: agent commands may hang on this machine. Send these lines to the Spark session:' -ForegroundColor Red
+  Write-Host "  shell: $probeShell" -ForegroundColor Red
+  foreach ($name in $results.Keys) { Write-Host "  $name : $($results[$name].secs) s, exit $($results[$name].code), output: $($results[$name].out)" -ForegroundColor Red }
+  if ($genOut.Trim()) { Write-Host "  wrapper generator: $($genOut.Trim())" -ForegroundColor Red }
 }
 
 Step 'checking the agent'

@@ -4,8 +4,10 @@
 // Why a plugin and not a rule: models told "check your page with look" mostly do not (one run
 // called look 0 times and shipped a blank page with a JS error, another called it 19 times and
 // ran out of time). The harness decides when to look and how often; the model only fixes.
-import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
 const MAX_ROUNDS = Number(process.env.VISUAL_SUPERVISOR_ROUNDS ?? 4);
 // Keep polishing while the critic scores below this and time remains: a model that is "done" at
@@ -113,13 +115,46 @@ function restore(directory) {
   return true;
 }
 
+// A page whose script is an ES module from src/ or a .ts/.tsx/.jsx file only runs through its bundler's
+// dev server (Vite, Next, ...). look opens the page from file://, where that script is blocked and the page
+// stays blank: after a rename that touched a Vite app's index.html, the critic scored it 1/10, BROKEN, and
+// sent the agent off to start servers. Such projects are checked with their own dev server and tests.
+function needsDevServer(page) {
+  let html;
+  try {
+    html = readFileSync(page, "utf8");
+  } catch {
+    return false;
+  }
+  for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
+    const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+    if (src && /\btype\s*=\s*["']module["']/i.test(tag) && (/^(?:\.?\/)?src\//.test(src) || /\.(?:tsx?|jsx)(?:[?#]|$)/.test(src))) return true;
+  }
+  return false;
+}
+
+// True when this session wrote or changed a page the harness can check by opening it.
 function wroteThePage(directory, s) {
   const page = join(directory, PAGE);
   // The kernel stamps files with a coarse clock that can trail Date.now() by a few ms.
-  return existsSync(page) && statSync(page).mtimeMs >= s.started - 2000;
+  return existsSync(page) && statSync(page).mtimeMs >= s.started - 2000 && !needsDevServer(page);
 }
 
-export const VisualSupervisor = async ({ client, $, directory }) => ({
+export const VisualSupervisor = async ({ client, $, directory }) => {
+  if (WINDOWS) {
+    try {
+      const shell = (await client?.config?.get?.())?.data?.shell;
+      if (shell) WRAP = wrapsShell(shell);
+      if (WRAP) ensureRunner();
+      log(`windows: shell ${shell || process.env.SHELL || "(default)"}, hang protection ${WRAP ? "on" : "off"}`);
+    } catch (err) {
+      log(`windows shell check: ${err?.stack ?? err}`);
+    }
+  }
+  return hooksFor({ client, $, directory });
+};
+
+const hooksFor = ({ client, $, directory }) => ({
   event: async ({ event }) => {
     try {
       await handle({ client, $, directory, event });
@@ -330,10 +365,169 @@ function rewriteBash(command) {
   );
 }
 
+// rewriteBash is POSIX shell (setsid, nohup, /dev/null). On Windows OpenCode runs commands in PowerShell,
+// where `& path\python.exe ...` is a call, not a background job: it turned one into
+// `> .bg.log 2>&1 < /dev/null & ...`, which PowerShell cannot run. Windows gets windowsWrap instead.
+const WINDOWS = (process.env.VISUAL_SUPERVISOR_PLATFORM ?? process.platform) === "win32";
+
+// On Windows a process that outlives the command (a browser daemon from `playwright-cli open`, a dev server
+// started with ProcessStartInfo or Start-Process -NoNewWindow, ...) inherits the tool's output handles, so
+// the tool waits for it forever although the command itself is done: sessions on the user's laptop sat 36,
+// 45 and 60 minutes on finished commands. Patching each command shape only moved the hang to the next one.
+// So every command goes through run-<hash>.ps1 (RUNNER below, written at plugin start): it writes the command
+// into a script, starts the same PowerShell OpenCode uses through cmd.exe via Start-Process without
+// -NoNewWindow or redirects (ShellExecute, which passes no handles to the child), with input from NUL and
+// output to a file, waits for that process only, prints the file and exits with its code; whatever the
+// command started keeps running. A command still running near the tool's timeout returns with its output
+// so far and how to wait or stop. The command stays visible as a scriptblock literal, so OpenCode's
+// permission scan still sees it, and the persisted tool input stays short.
+// OpenCode runs commands in its configured `shell`, else in $SHELL, else in PowerShell; a POSIX shell or cmd
+// gets no rewrite at all (no setsid on Windows). VisualSupervisor refines the guess with the config.
+function wrapsShell(shell) {
+  const name = String(shell || "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
+  return !/^(?:(?:ba|z|da|k)?sh|cmd)$/.test(name);
+}
+let WRAP = WINDOWS && wrapsShell(process.env.SHELL);
+const TOOL_TIMEOUT_MS = 120000; // OpenCode's bash tool default
+// The command runs in a hidden window nobody can type into, so tools that would ask a question (git
+// credentials or an editor, npx "Ok to proceed?", gh, pip) are told up front not to ask; set only for the
+// agent's commands, never in the user's own terminals.
+const NO_PROMPTS = { GIT_TERMINAL_PROMPT: "0", GIT_EDITOR: "true", npm_config_yes: "true", GH_PROMPT_DISABLED: "1", PIP_NO_INPUT: "1" };
+const NO_PROMPTS_PS = Object.entries(NO_PROMPTS)
+  .map(([k, v]) => `if (-not $env:${k}) { $env:${k} = ''${v}'' }`)
+  .join("; ");
+const RUNNER = [
+  "# Written by the local-coder kit's OpenCode plugin (visual-supervisor.js); see windowsWrap there.",
+  "param([int]$WaitMs, [scriptblock]$Command, [string]$Using = '')",
+  "$ErrorActionPreference = 'Continue'",
+  "function Quote([string]$s) { \"'\" + ($s -replace \"['\\u2018\\u2019\\u201A\\u201B]\", '$0$0') + \"'\" }",
+  "$root = Join-Path $env:LOCALAPPDATA 'opencode-harness\\runs'",
+  "New-Item -ItemType Directory -Force -Path $root | Out-Null",
+  // Runs that never finish (a prompt nobody can answer, a deadlock) would pile up: once a run is 12 hours old
+  // and quiet for 30 minutes, its process tree is stopped, if the recorded id is still that cmd.exe.
+  "foreach ($old in Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue) {",
+  "  if ($old.CreationTime -gt (Get-Date).AddHours(-12)) { continue }",
+  "  $oldOut = Join-Path $old.FullName 'output.txt'",
+  "  if ((Test-Path -LiteralPath $oldOut) -and (Get-Item -LiteralPath $oldOut).LastWriteTime -gt (Get-Date).AddMinutes(-30)) { continue }",
+  "  $pidFile = Join-Path $old.FullName 'pid'",
+  "  if (Test-Path -LiteralPath $pidFile) {",
+  "    $p = Get-Process -Id ([int](Get-Content -LiteralPath $pidFile)) -ErrorAction SilentlyContinue",
+  "    if ($p -and $p.ProcessName -eq 'cmd' -and [Math]::Abs(($p.StartTime - $old.CreationTime).TotalSeconds) -lt 120) { & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null }",
+  "  }",
+  "  Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction SilentlyContinue",
+  "}",
+  "$dir = Join-Path $root ([guid]::NewGuid().ToString('N'))",
+  "New-Item -ItemType Directory -Force -Path $dir | Out-Null",
+  "$script = Join-Path $dir 'command.ps1'",
+  "$out = Join-Path $dir 'output.txt'",
+  "$body = @(",
+  "  $Using,",
+  "  '$__ocUtf8 = New-Object System.Text.UTF8Encoding $false; [Console]::OutputEncoding = $__ocUtf8; $OutputEncoding = $__ocUtf8; $ProgressPreference = ''SilentlyContinue''',",
+  `  '${NO_PROMPTS_PS}',`,
+  "  ('Set-Location -LiteralPath ' + (Quote (Get-Location).ProviderPath)),",
+  "  $Command.ToString(),",
+  "  'if (-not $?) { if ($LASTEXITCODE) { exit $LASTEXITCODE } else { exit 1 } }'",
+  ") -join [Environment]::NewLine",
+  "[IO.File]::WriteAllText($script, $body, (New-Object System.Text.UTF8Encoding $true))",
+  "$shell = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName",
+  // A Store (MSIX) PowerShell reports its package exe, which often cannot be started directly; its App
+  // Execution Alias can.
+  "if ($shell -like '*\\WindowsApps\\*') { $alias = Join-Path $env:LOCALAPPDATA ('Microsoft\\WindowsApps\\' + (Split-Path $shell -Leaf)); if (Test-Path -LiteralPath $alias) { $shell = $alias } }",
+  "$launch = '& ([scriptblock]::Create([IO.File]::ReadAllText(' + (Quote $script) + ')))'",
+  "$cmdArgs = '/d /c \"\"' + $shell + '\" -NoProfile -NonInteractive -Command \"' + $launch + '\" < NUL > \"' + $out + '\" 2>&1\"'",
+  "try {",
+  "  $proc = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\\cmd.exe') -ArgumentList $cmdArgs -WorkingDirectory $dir -WindowStyle Hidden -PassThru -ErrorAction Stop",
+  "} catch {",
+  "  \"[harness] could not start the command: $_\"",
+  "  Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue",
+  "  exit 1",
+  "}",
+  "$null = $proc.Handle # keeps ExitCode readable after the process ends",
+  "$done = $proc.WaitForExit($WaitMs)",
+  "if (Test-Path -LiteralPath $out) {",
+  "  $size = (Get-Item -LiteralPath $out).Length",
+  "  if ($size -gt 1MB) { \"[harness] the output is $([int]($size / 1KB)) KB; its last 2000 lines follow, all of it is in $out\"; Get-Content -LiteralPath $out -Encoding UTF8 -Tail 2000 }",
+  "  else { Get-Content -LiteralPath $out -Encoding UTF8 }",
+  "}",
+  "if ($done) {",
+  "  $code = $proc.ExitCode",
+  "  Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue",
+  "  exit $code",
+  "}",
+  "$proc.Id | Set-Content -LiteralPath (Join-Path $dir 'pid')",
+  "\"[harness] Still running after $([int]($WaitMs / 1000)) s (process id $($proc.Id)); it was not stopped, and the rest of its output goes to $out. \" +",
+  "  'A server or browser is meant to stay up: carry on. Anything else is still working: do not start it again, but wait for it with the bash tool: ' +",
+  "  \"Wait-Process -Id $($proc.Id) -Timeout 100 -ErrorAction SilentlyContinue; Get-Content -Tail 100 -Encoding UTF8 -LiteralPath $(Quote $out) (repeat as needed). \" +",
+  "  'A command that waits for input never finishes: stop it. If the command piped or captured a program that starts a server or browser, ' +",
+  "  'that pipe waits for it: run it again without the pipe. ' +",
+  "  \"To stop it and everything it started: taskkill /T /F /PID $($proc.Id)\"",
+  "exit 0",
+  "",
+].join("\r\n");
+// Named after its content: a session still running an older plugin keeps calling the runner it wrote.
+const RUNNER_PATH = join(
+  process.env.LOCALAPPDATA || tmpdir(),
+  "opencode-harness",
+  `run-${createHash("sha256").update(RUNNER).digest("hex").slice(0, 10)}.ps1`,
+);
+
+function installRunner() {
+  mkdirSync(dirname(RUNNER_PATH), { recursive: true });
+  writeFileSync(RUNNER_PATH, RUNNER);
+}
+function ensureRunner() {
+  if (existsSync(RUNNER_PATH)) return;
+  try {
+    installRunner();
+  } catch (err) {
+    log(`could not write ${RUNNER_PATH}: ${err?.stack ?? err}`);
+  }
+}
+if (WRAP) ensureRunner();
+
+const psQuote = (s) => `'${s.replace(/['‘’‚‛]/g, "$&$&")}'`;
+
+// `playwright-cli open ... 2>&1 | Select-Object -Last 3`: the pipe is PowerShell's own, the browser daemon
+// inherits it, and the command waits for the daemon after all. An open step (at the start, or after `;`,
+// a line break, `&&` or `||`; also through npx or assigned to a variable) loses its pipe, its redirections
+// and the assignment, so its output goes straight to the run's output file. Here-string bodies are left alone.
+const OPEN_STEP =
+  /(^|[;\n]|&&|\|\|)(\s*)(?:\$[\w:]+\s*=\s*)?((?:npx\s+)?playwright-cli(?:\.cmd)?\s+(?:-\S+\s+)*open\b(?:[^;\n|&]|&(?!&))*)(?:\|(?!\|)(?:[^;\n|&]|&(?!&)|\|(?!\|))*)?/g;
+const HERE_STRING = /@(['"])\r?\n[\s\S]*?\r?\n\1@/g;
+function unpipeOpen(command) {
+  const kept = [];
+  const masked = command.replace(HERE_STRING, (m) => `\u0000${kept.push(m) - 1}\u0000`);
+  // The space before a following `&&` or `||` stays: `...:5173&& next` would be one word to PowerShell.
+  const opened = masked.replace(
+    OPEN_STEP,
+    (all, sep, space, step) =>
+      sep + space + step.replace(/\s+[0-9*]?>>?\s*(?:&[0-9]|\S+)/g, "").trimEnd() + /\s*$/.exec(all)[0],
+  );
+  return opened.replace(/\u0000(\d+)\u0000/g, (m, i) => kept[Number(i)]);
+}
+
+function windowsWrap(command, timeoutMs) {
+  if (command.includes("opencode-harness") && command.includes("$__ocCommand = {")) return command; // already wrapped
+  ensureRunner();
+  const t = Number(timeoutMs) > 0 ? Number(timeoutMs) : Number(process.env.OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS) || TOOL_TIMEOUT_MS;
+  const waitMs = Math.max(1000, t - Math.min(10000, Math.max(2500, Math.floor(t * 0.1))));
+  // `using` statements (with any blank or comment lines before them) must open a script: they go first in
+  // the outer command and in the run's script.
+  const using = /^(?:[ \t]*(?:#[^\n]*)?\n)*(?:[ \t]*using[ \t]+[^\n]*\n)+/i.exec(command)?.[0] ?? "";
+  const rest = unpipeOpen(command.slice(using.length));
+  // Constrained Language Mode (WDAC/AppLocker) forbids the loader's .NET calls: the command then runs as is.
+  return (
+    `${using}$__ocCommand = {\n${rest}\n}\n` +
+    `if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { & ([scriptblock]::Create([IO.File]::ReadAllText(${psQuote(RUNNER_PATH)}))) ${waitMs} $__ocCommand ${psQuote(using)} }` +
+    ` else { '[harness] Constrained Language Mode: this command runs without the hang protection.'; & $__ocCommand }`
+  );
+}
+
 function guardBash(input, output) {
   if (input.tool !== "bash" || process.env.BASH_GUARD === "off" || typeof output?.args?.command !== "string") return;
   const before = output.args.command;
-  const after = rewriteBash(before);
+  if (WINDOWS && !WRAP) return;
+  const after = WRAP ? windowsWrap(before, output.args.timeout) : rewriteBash(before);
   if (after !== before) {
     output.args.command = after;
     log(`bash guard ${input.sessionID}: ${before.slice(0, 120)} -> ${after.slice(0, 160)}`);

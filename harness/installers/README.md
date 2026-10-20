@@ -40,13 +40,19 @@ replaces are kept as `*.bak-<timestamp>`.
   picks npm's `opencode.ps1` shim, and Windows' default policy (Restricted) blocks it. The installer
   sets RemoteSigned for the current user, which runs local scripts and still refuses unsigned
   downloaded ones.
+- **A process that outlives the command.** OpenCode waits until its command's output pipe closes. A
+  dev server or browser daemon the command starts inherits that pipe, so on Windows the tool never
+  returned: sessions sat 36 to 60 minutes on finished commands. The kit's plugin now runs every
+  PowerShell command through a small runner that starts it without inherited handles, with its
+  output in a file, and returns once the command itself ends (or near the tool's timeout, with the
+  output so far). `install.ps1` checks this on the machine before it finishes.
 
 ## Tested
 
 - `install-linux.sh`: end to end in an empty home folder on the Spark (Linux, aarch64): Node.js, uv,
   OpenCode, the kit, web search, Chromium, the VS Code extension and settings; the agent answered, and
   the screenshot critic reviewed a test page with the Spark's model.
-- `install-windows.cmd` and `install.ps1`: one run on a Windows PC, which installed everything. Its
-  final check failed (the stderr trap above) and VS Code's terminal hit the execution policy; both
-  are fixed here, and the fixed versions pass a PowerShell 5.1 compatibility analysis but have not
-  been rerun on Windows.
+- `install-windows.cmd` and `install.ps1`: run on a Windows laptop, which installed everything and
+  works from VS Code. The command runner above passes 30 Node tests, among them its PowerShell code
+  run in PowerShell 7 on Linux, and a PowerShell 5.1 compatibility analysis; its first run on Windows
+  is pending.

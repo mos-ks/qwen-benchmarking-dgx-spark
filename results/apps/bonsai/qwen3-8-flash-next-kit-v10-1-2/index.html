@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel bonsai in the evening wind</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1e2350; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="pixel-kit.js"></script>
+<script>
+(function () {
+  "use strict";
+  const R = PK.ramps;
+  const px = PK.px, rect = PK.rect, disc = PK.disc;
+
+  const ground = ["#26412f", "#33553f", "#40684b", "#4d7856"];
+  const hillFar = "#8a6fa0";
+  const hillNear = "#6f5690";
+  const moss = ["#16301f", "#2c5230"];
+
+  // --- wind particles (placeholder area; setArea in the fit callback) -------------------
+  const wind = PK.drift({ n: 16, seed: 5, area: [0, 0, 1, 1], vx: [-34, -20], vy: [-1.5, 1.5], len: [4, 9] });
+  const leaves = PK.drift({ n: 30, seed: 9, area: [0, 0, 1, 1], vx: [-26, -12], vy: [4, 10], len: [1, 2] });
+  const leafShades = ["#2f5d34", "#4a8a3c", "#78b84a", "#b8e070", "#c8764a"];
+
+  // shallow trapezoid pot sprite built to the current width
+  const potPal = { R: "#0d1526", r: "#22345a", G: "#355488", g: "#5a80b8", h: "#9cc0e8", d: "#22345a", s: "#141c30", F: "#101a30" };
+  function makePotRows(w) {
+    const rim = "r".repeat(Math.max(2, Math.round(w * 0.28))) + "R".repeat(Math.max(1, w - Math.round(w * 0.28)));
+    const inset = Math.max(2, Math.round(w * 0.17));
+    const body = [];
+    for (let i = 0; i < 6; i++) {
+      const ins = Math.round((i / 5) * inset);
+      const inner = Math.max(2, w - ins * 2);
+      body.push(".".repeat(ins) + (i < 2 ? "hg" : i < 4 ? "gG" : "Gg") + "G".repeat(inner - 2) + "sd" + ".".repeat(ins));
+    }
+    const foot = Math.max(2, Math.round(w * 0.16));
+    const feet = ".".repeat(inset) + "F".repeat(foot) + ".".repeat(w - inset * 2 - foot) + "F".repeat(foot) + ".".repeat(inset);
+    return [rim].concat(body, [feet]);
+  }
+
+  let bg, L; // layout + static scene, rebuilt on resize
+
+  function drawHills(W, yBase, amp, period, phase, color) {
+    for (let x = 0; x < W; x++) {
+      const y = yBase - Math.round(amp * (0.5 + 0.5 * Math.sin(x / period + phase)));
+      PK.line(x, y, x, yBase, color);
+    }
+  }
+
+  function buildScene(v) {
+    const H = v.H, W = v.W;
+    const horizon = Math.round(H * 0.42);
+    const treeH = Math.max(30, Math.round(H * 0.4));
+    const potW = Math.max(18, Math.round(Math.min(treeH * 0.55, W * 0.36)));
+    const plinthW = Math.round(Math.min(W * 0.5, Math.max(potW * 1.6, H * 0.32)));
+    const plinthH = Math.max(5, Math.round(H * 0.07));
+    const cx = Math.round(W / 2);
+    const plinthX = cx - Math.round(plinthW / 2);
+    const plinthBaseY = H - Math.max(3, Math.round(H * 0.06));
+    const sunX = Math.round(W * 0.22);
+    const sunY = horizon - Math.round(H * 0.05);
+    const sunR = Math.max(4, Math.round(H * 0.045));
+    const potRows = makePotRows(potW);
+
+    bg = PK.layer(W, H, () => {
+      PK.gradient(0, 0, W, horizon, PK.skies.dusk);
+      PK.glow(sunX, sunY, sunR * 2.6, "#f2a33a", 0.5, 5);
+      disc(sunX, sunY, sunR, "#ffe08a");
+      disc(sunX - 1, sunY - 1, sunR - 2, "#fff4d0");
+      drawHills(W, horizon, Math.round(H * 0.05), 26, 0.7, hillFar);
+      drawHills(W, horizon + 1, Math.round(H * 0.035), 17, 2.9, hillNear);
+      for (let y = horizon + 1; y < H; y++) {
+        const near = (y - horizon) / (H - horizon);
+        const base = near < 0.35 ? ground[1] : near < 0.7 ? ground[2] : ground[3];
+        rect(0, y, W, 1, base);
+        for (let x = 0; x < W; x++) {
+          if (PK.bayer(x, y) < 0.3 * near) px(x, y, ground[0]);
+        }
+      }
+      // stone plinth the pot stands on, with two small rocks at its base
+      const plinth = PK.rock(plinthX, plinthBaseY, plinthW, plinthH, R.stone, { seed: 11, rough: 1, ledges: 0, cracks: 2 });
+      PK.rock(plinthX - Math.round(plinthW * 0.22), plinthBaseY + 1, Math.round(plinthW * 0.2), Math.round(plinthH * 0.5), R.stone, { seed: 23 });
+      PK.rock(plinthX + plinthW + Math.round(plinthW * 0.02), plinthBaseY + 1, Math.round(plinthW * 0.24), Math.round(plinthH * 0.62), R.stone, { seed: 31 });
+      L = { horizon, treeH, potW, cx, deckY: plinth.top(cx), potRows };
+    });
+
+    // grass tufts flanking the plinth
+    const rnd = PK.rng(77);
+    const tufts = [];
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = cx + side * (Math.round(plinthW / 2) + 5 + Math.round(rnd() * W * 0.18));
+      if (x < 2 || x > W - 4) continue;
+      tufts.push({ x, y: H - 2 - Math.round(rnd() * Math.max(2, H * 0.04)), ph: rnd() * 6.28 });
+    }
+    L.tufts = tufts;
+  }
+
+  PK.fit(document.getElementById("c"), 130, (v) => {
+    document.body.style.background = PK.skies.dusk[0];
+    buildScene(v);
+    wind.setArea([-6, 0, v.W + 6, v.H]);
+    leaves.setArea([-6, -4, v.W + 6, v.H + 4]);
+  });
+
+  PK.loop((t, dt) => {
+    PK.blit(bg);
+
+    // the bonsai: windswept S-trunk with root flare, alternating branches, flat layered pads
+    PK.tree(L.cx, L.deckY, L.treeH, {
+      style: "windswept", lean: 0.7, sway: 3, t, seed: 47,
+      bark: R.bark, foliage: R.foliage,
+    });
+
+    // shallow glazed pot over the trunk base, mossy soil on the rim, shadow under the feet
+    const potX = L.cx - Math.round(L.potW / 2);
+    const potTopY = L.deckY - (L.potRows.length - 1);
+    PK.rect(potX + 1, L.deckY, L.potW - 2, 1, R.stone[0]);
+    PK.sprite(L.potRows, potPal, potX, potTopY);
+    PK.rect(potX + 2, potTopY, L.potW - 4, 1, moss[0]);
+    for (let i = 0; i < 5; i++) px(potX + 3 + ((i * 5 + 1) % Math.max(1, L.potW - 5)), potTopY, moss[1]);
+
+    // wind streaks, then drifting two-shade leaves that flutter
+    wind.step(dt);
+    wind.streaks(["#7a4a80", "#e8d2e8"]);
+    leaves.step(dt);
+    for (const p of leaves.particles) {
+      const c = leafShades[Math.floor(p.k * leafShades.length) % leafShades.length];
+      const flutter = Math.sin(t * 6 + p.k * 20);
+      px(p.x, p.y, c);
+      if (flutter > -0.3) px(p.x + 1, p.y, R.foliage[3]);
+      if (p.len > 1 && flutter < 0.3) px(p.x + 2, p.y - 1, R.foliage[2]);
+    }
+
+    // foreground grass tufts wobble
+    for (const g of L.tufts) {
+      const tip = Math.round(Math.sin(t * 2.4 + g.ph) * 1.4);
+      PK.line(g.x - 1, g.y, g.x - 1 + tip, g.y - 4, "#16281c");
+      PK.line(g.x, g.y, g.x + tip, g.y - 6, "#16281c");
+      PK.line(g.x + 1, g.y, g.x + 1 + tip, g.y - 3, "#16281c");
+      px(g.x + tip, g.y - 6, "#2c5230");
+      px(g.x - 1 + tip, g.y - 4, "#2c5230");
+    }
+  });
+})();
+</script>
+</body>
+</html>

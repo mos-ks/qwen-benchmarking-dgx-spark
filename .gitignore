@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .look/
 .ocdata/
+.ruff_cache/
+.scratch/
+.playwright-mcp/

@@ -66,6 +66,9 @@ cat > "$HOME/.local/bin/spark-code" <<WRAPPER
 #!/usr/bin/env bash
 export OPENCODE_DISABLE_CLAUDE_CODE=1 VISUAL_SUPERVISOR_TARGET=9 VISUAL_SUPERVISOR_PLAN_EFFORT=xhigh
 export LOOK_ENDPOINT="\${LOOK_ENDPOINT:-$ENDPOINT}"
+# playwright-cli opens Google Chrome by default, which the installers do not install (and which has no
+# Linux arm64 build); its own Chromium is installed instead.
+export PLAYWRIGHT_MCP_BROWSER="\${PLAYWRIGHT_MCP_BROWSER:-chromium}"
 command -v opencode >/dev/null || export PATH="\$HOME/.local/bin:\$HOME/.local/node-global/bin:\$HOME/.local/node/bin:\$PATH"
 exec opencode "\$@"
 WRAPPER
@@ -84,7 +87,7 @@ if command -v code >/dev/null && command -v node >/dev/null; then
     const fs = require("fs");
     const [file, key, endpoint] = process.argv.slice(1);
     const env = { OPENCODE_DISABLE_CLAUDE_CODE: "1", VISUAL_SUPERVISOR_TARGET: "9",
-      VISUAL_SUPERVISOR_PLAN_EFFORT: "xhigh", LOOK_ENDPOINT: endpoint,
+      VISUAL_SUPERVISOR_PLAN_EFFORT: "xhigh", LOOK_ENDPOINT: endpoint, PLAYWRIGHT_MCP_BROWSER: "chromium",
       PATH: "${env:HOME}/.local/bin:${env:HOME}/.local/node/bin:${env:PATH}" };
     let s = {};
     if (fs.existsSync(file) && fs.readFileSync(file, "utf8").trim()) {
@@ -112,4 +115,4 @@ else
   echo "next: install Node.js (npx) for web search"
 fi
 command -v opencode >/dev/null || echo "next: npm install -g opencode-ai   (then run spark-code in a project; the Kilo Code extension does not need it)"
-command -v playwright-cli >/dev/null || echo "next: npm install -g @playwright/cli   (used by the playwright-cli skill)"
+command -v playwright-cli >/dev/null || echo "next: npm install -g @playwright/cli@0.1.22 && playwright-cli install-browser chromium   (used by the playwright-cli skill)"

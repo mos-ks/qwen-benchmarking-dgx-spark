@@ -1,0 +1,33 @@
+diff --git a/scripts/maintenance-relaunch.sh b/scripts/maintenance-relaunch.sh
+index 2f271b6..f626198 100755
+--- a/scripts/maintenance-relaunch.sh
++++ b/scripts/maintenance-relaunch.sh
+@@ -19,8 +19,11 @@ REPO_DIR="$(dirname "$SCRIPT_DIR")"
+ cd "$REPO_DIR"
+ 
+ if [[ -f .env ]]; then
++    # The caller's environment wins over .env, as in start.sh: snapshot and restore the exports.
++    _caller_env=$(export -p)
+     # shellcheck source=.env
+     source .env
++    eval "$_caller_env"
+ fi
+ CONTAINER_NAME="${TP1_CONTAINER_NAME:-vllm-fn-tp1}"
+ PORT="${PORT:-8888}"
+diff --git a/scripts/supervise.sh b/scripts/supervise.sh
+index 7f1b394..49ba67d 100755
+--- a/scripts/supervise.sh
++++ b/scripts/supervise.sh
+@@ -49,8 +49,12 @@ TICK_S=10
+ # needs (container name, memwatch floors, alerting). Environment wins; .env
+ # is the fallback (same precedence as start.sh).
+ if [[ -f "$REPO_DIR/.env" ]]; then
++    # The claim above held only for unexported knobs: a bare source let .env overwrite the
++    # caller's exported PORT, model and memory settings. Snapshot and restore the exports.
++    _caller_env=$(export -p)
+     # shellcheck source=.env
+     source "$REPO_DIR/.env"
++    eval "$_caller_env"
+ fi
+ CONTAINER_NAME="${TP1_CONTAINER_NAME:-vllm-fn-tp1}"
+ MEMWATCH_MIN_GIB="${MEMWATCH_MIN_GIB:-6}"

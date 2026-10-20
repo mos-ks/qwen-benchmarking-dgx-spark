@@ -15,6 +15,7 @@ BASE="${KIT_BASE:-http://your-server/kit}"
 ENDPOINT="${ENDPOINT:-http://your-server:8000/v1}"
 SEARXNG_URL="${SEARXNG_URL:-http://your-server:8080}"
 OPENCODE_VERSION=1.18.35
+PLAYWRIGHT_CLI_VERSION=0.1.22
 NODE_VERSION=v24.21.0
 KIT="$HOME/local-coder-kit"
 BIN="$HOME/.local/bin"
@@ -64,6 +65,10 @@ uv --version
 step "installing OpenCode $OPENCODE_VERSION"
 npm install -g --prefix "$HOME/.local" "opencode-ai@$OPENCODE_VERSION" --no-fund --no-audit --loglevel=error
 echo "OpenCode $(opencode --version)"
+# The agent clicks through apps with playwright-cli (the playwright-cli skill); without it, it skipped
+# looking at the app it was asked to check.
+npm install -g --prefix "$HOME/.local" "@playwright/cli@$PLAYWRIGHT_CLI_VERSION" --no-fund --no-audit --loglevel=error
+echo "playwright-cli $(playwright-cli --version)"
 
 step "downloading the kit"
 curl -fsSL "$BASE/local-coder-kit.tar.gz" -o "$tmp/kit.tar.gz"
@@ -81,7 +86,8 @@ step "installing the kit"
 ENDPOINT="$ENDPOINT" SEARXNG_URL="$SEARXNG_URL" "$KIT/install.sh"
 
 step "installing Chromium for the screenshot critic"
-if uv run --quiet --with playwright==1.62.0 playwright install chromium >/dev/null 2>&1; then
+if uv run --quiet --with playwright==1.62.0 playwright install chromium >/dev/null 2>&1 \
+  && playwright-cli install-browser chromium >/dev/null 2>&1; then
   echo "Chromium ready"
 else
   echo "Chromium could not be installed, so the screenshot critic stays off until it is. If system"

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai in the Wind</title>
+<style>
+  html, body { margin: 0; background: #6aa6dc; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="pixel-kit.js"></script>
+<script>
+(function () {
+  "use strict";
+  const R = PK.ramps;
+  const canvas = document.getElementById("c");
+  const SKY7 = ["#4f8fd0", "#5a99d8", "#6aa6dc", "#7cb2e2", "#8cbee6", "#a8d0ec", "#c6e2f4"];
+  const fol = ["#142e20", "#274d2c", "#3f7a36", "#68a844", "#a8d868"];
+  const blossom1 = "#f2a8c4", blossom2 = "#d678a0";
+  const soil = "#3a2416", soilLight = "#5a3a22";
+  const shadowGrass = "#0c2214";
+  const hillBack = "#82a8c8", hillFront = "#6e96ba";
+
+  let view = { W: 0, H: 0 };
+  let bg = null, gy = 0, k = 1, ph = 6, pw = 24, clouds = [], tufts = [], petals = [], birds = [];
+  let streaks, leaves, petalsDrift;
+
+  function makePotRows(pw, ph) {
+    const rows = [];
+    rows.push("." + "h".repeat(pw - 2) + ".");
+    rows.push("r".repeat(pw - 3) + "ddd");
+    rows.push("d".repeat(pw));
+    const body = Math.max(2, ph - 4);
+    for (let j = 0; j < body; j++) {
+      const inset = Math.floor(j / 2);
+      const inner = Math.max(6, pw - inset * 2);
+      rows.push(".".repeat(inset) + "h" + "b".repeat(inner - 3) + "dd" + ".".repeat(inset));
+    }
+    rows.push("." + "e".repeat(pw - 2) + ".");
+    rows.push("..ee" + ".".repeat(Math.max(2, pw - 8)) + "ee..");
+    return rows;
+  }
+
+  function windSpeed(t) {
+    return 8.5 + 4 * (Math.sin(t * 0.23) * 0.5 + Math.sin(t * 0.11 + 2) * 0.5 + 0.5);
+  }
+
+  function makeCloud(seed, rx, ry) {
+    const w = 2 * rx + 4, h = 2 * ry + 5;
+    return PK.layer(w, h, () => PK.pad(Math.round(w / 2), Math.round(h / 2) + 1, rx, ry, R.whitePaint, { seed: seed, r: Math.max(2, Math.round(ry * 0.8)) }));
+  }
+
+  PK.fit(canvas, 140, (v) => {
+    view = v;
+    gy = Math.round(v.H * 0.8);
+    const th = Math.max(46, Math.min(Math.round(v.H * 0.62), Math.round(v.W * 0.66)));
+    k = th / 56;
+    ph = Math.max(6, Math.round(6 * k));
+    pw = Math.max(22, Math.min(Math.round(27 * k), Math.round(v.W * 0.32)));
+    const potX = Math.round(v.W / 2) - Math.round(pw / 2), potY = gy - ph;
+    streaks = PK.drift({ n: 22, area: [0, Math.round(v.H * 0.03), v.W, gy - 2], vx: [9, 14], vy: [-0.6, 0.6], len: [Math.max(4, Math.round(4 * k)), Math.max(6, Math.round(7 * k))], seed: 3 });
+    leaves = PK.drift({ n: 28, area: [0, 4, v.W, gy + 2], vx: [6, 11], vy: [-1, 2], len: [1, 1], seed: 8 });
+    petalsDrift = PK.drift({ n: 10, area: [0, 4, v.W, gy + 2], vx: [6, 11], vy: [-1, 2], len: [1, 1], seed: 27 });
+    clouds = [
+      { img: makeCloud(31, Math.round(9 * k), Math.round(3 * k)), x: v.W * 0.14, y: Math.round(v.H * 0.08), spd: 1.1 },
+      { img: makeCloud(33, Math.round(7 * k), Math.round(3 * k)), x: v.W * 0.56, y: Math.round(v.H * 0.18), spd: 1.5 },
+      { img: makeCloud(35, Math.round(6 * k), Math.round(2 * k)), x: v.W * 0.82, y: Math.round(v.H * 0.05), spd: 0.8 },
+      { img: makeCloud(37, Math.round(8 * k), Math.round(2 * k)), x: v.W * 0.34, y: Math.round(v.H * 0.27), spd: 1.3 },
+    ];
+    birds = [
+      { x: v.W * 0.7, y: Math.round(v.H * 0.14), spd: 2.2, ph: 0 },
+      { x: v.W * 0.78, y: Math.round(v.H * 0.17), spd: 2.2, ph: 1.4 },
+    ];
+    const rnd = PK.rng(4);
+    tufts = [];
+    for (let i = 0; i < 30; i++) {
+      const x = 2 + Math.floor(rnd() * (v.W - 4));
+      if (Math.abs(x - v.W / 2) < pw / 2 + 6) continue;
+      tufts.push({ x: x, y: gy + 1 + Math.floor(rnd() * 3), h: 2 + Math.floor(rnd() * 2), ph: rnd() * 6.28 });
+    }
+    petals = [];
+    for (let i = 0; i < 9; i++) {
+      const u = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd()) * 0.75;
+      petals.push({ dx: Math.cos(u) * d, dy: Math.sin(u) * d * 0.5 - 0.22, p: i });
+    }
+    bg = PK.layer(v.W, v.H, () => {
+      PK.gradient(0, 0, v.W, gy, SKY7, 2);
+      PK.glow(Math.round(v.W * 0.15), Math.round(v.H * 0.13), Math.round(12 * k), "#ffe08a", 0.5);
+      PK.disc(Math.round(v.W * 0.15), Math.round(v.H * 0.13), Math.round(4 * k), "#fff2c0");
+      PK.ellipse(Math.round(v.W * 0.2), gy, Math.round(v.W * 0.3), Math.max(6, Math.round(9 * k)), hillBack);
+      PK.ellipse(Math.round(v.W * 0.85), gy + 1, Math.round(v.W * 0.32), Math.max(8, Math.round(13 * k)), hillFront);
+      PK.rect(0, gy, v.W, 2, R.foliage[2]);
+      PK.rect(0, gy + 2, v.W, Math.max(1, Math.round(2 * k)), R.foliage[1]);
+      PK.rect(0, gy + 2 + Math.round(2 * k), v.W, v.H, R.pine[1]);
+      PK.rock(Math.round(v.W * 0.12), gy + 2, Math.round(13 * k), Math.round(6 * k), R.stone, { seed: 5 });
+      PK.rock(Math.round(v.W * 0.87), gy + 3, Math.round(9 * k), Math.round(4 * k), R.stone, { seed: 6 });
+      for (let x = potX - 1; x <= potX + pw; x++) {
+        for (let y = gy; y <= gy + 1; y++) PK.px(x, y, PK.bayer(x, y) < 0.55 ? shadowGrass : R.pine[0]);
+      }
+      PK.sprite(makePotRows(pw, ph), { h: R.clay[4], r: R.clay[3], b: R.clay[2], d: R.clay[1], e: R.clay[0] }, potX, potY);
+      PK.rect(v.W / 2 - Math.round(8 * k), potY + 1, Math.round(16 * k), 1, R.clay[4]);
+      const mound = [[Math.round(20 * k), 0], [Math.round(13 * k), 1]];
+      mound.forEach(([mw, dy]) => {
+        PK.rect(Math.round(v.W / 2) - Math.round(mw / 2), potY - 1 - dy, mw, 1, soil);
+        for (let i = 0; i < 5; i++) PK.px(Math.round(v.W / 2) - Math.round(mw / 2) + Math.floor(rnd() * mw), potY - 1 - dy, i % 2 ? soilLight : R.bark[1]);
+      });
+    });
+  });
+
+  function drawTree(t) {
+    const bx = Math.round(view.W / 2) + 2;
+    const baseY = gy - ph - 1;
+    const s = 1.8 * Math.sin(t * 1.1) + 0.9 * Math.sin(t * 0.47 + 2);
+    const f = (yy) => Math.max(0, Math.min(1, (baseY - yy) / (47 * k)));
+    const ox = (yy, extra) => Math.round(s * f(yy) * (extra || 1));
+    const q = (v) => Math.max(1, Math.round(v * k));
+
+    for (const dir of [-1, 1]) {
+      PK.limb(bx + dir * q(9), baseY - 1, bx + dir * q(7), baseY - q(4), bx + dir * q(3), baseY - q(6), Math.max(2, q(2)), 2, R.bark, 3 + dir);
+    }
+    const knee = { x: bx + q(9), y: baseY - q(22) };
+    const apex = { x: bx + q(5) + ox(baseY - q(47), 1.1), y: baseY - q(47) };
+    const midCtrl = { x: bx + q(17) + ox(baseY - q(34)), y: baseY - q(34) };
+    PK.limb(bx - q(3), baseY + 1, bx - q(7), baseY - q(12), knee.x, knee.y, Math.max(4, q(8)), Math.max(3, q(5)), R.bark, 11);
+    PK.limb(knee.x, knee.y, midCtrl.x, midCtrl.y, apex.x, apex.y, Math.max(3, q(5)), Math.max(2, q(3)), R.bark, 12);
+
+    const br1 = { x: bx - q(18) + ox(baseY - q(15)), y: baseY - q(15) };
+    PK.limb(bx + q(3), baseY - q(14), bx - q(7), baseY - q(12), br1.x, br1.y, Math.max(2, q(3)), 1, R.bark, 13);
+    const br2 = { x: bx + q(30) + ox(baseY - q(30)), y: baseY - q(30) };
+    PK.limb(bx + q(13), baseY - q(28), bx + q(23) + Math.round(ox(baseY - q(30)) * 0.5), baseY - q(27), br2.x, br2.y, Math.max(2, q(3)), 1, R.bark, 14);
+    const br3 = { x: apex.x - q(13) + ox(baseY - q(42)), y: baseY - q(42) };
+    PK.limb(apex.x - q(3), baseY - q(41), apex.x - q(7), baseY - q(42), br3.x, br3.y, Math.max(2, q(2)), 1, R.bark, 15);
+
+    const pads = [
+      { cx: br1.x - q(2) + ox(br1.y, 1.3), cy: br1.y - q(4), rx: Math.max(6, q(14)), ry: Math.max(3, q(5)), seed: 21 },
+      { cx: br2.x + q(2) + ox(br2.y, 1.3), cy: br2.y - q(4), rx: Math.max(5, q(13)), ry: Math.max(3, q(5)), seed: 22 },
+      { cx: br3.x - q(1) + ox(br3.y, 1.3), cy: br3.y - q(4), rx: Math.max(5, q(9)), ry: Math.max(3, q(4)), seed: 23 },
+      { cx: apex.x + ox(apex.y, 1.4), cy: apex.y - q(4), rx: Math.max(5, q(8)), ry: Math.max(3, q(4)), seed: 24 },
+    ];
+    pads.forEach((p) => {
+      PK.ellipse(p.cx, p.cy + Math.round(p.ry * 0.5), p.rx - 1, Math.max(1, Math.round(p.ry * 0.5)), fol[0]);
+      PK.pad(p.cx, p.cy, p.rx, p.ry, fol, { seed: p.seed, r: Math.max(3, Math.round(p.rx * 0.45)) });
+      PK.pad(p.cx - Math.round(p.rx * 0.22) + 1, p.cy - Math.round(p.ry * 0.55), Math.round(p.rx * 0.55), Math.max(2, Math.round(p.ry * 0.6)), fol, { seed: p.seed + 50, r: Math.max(2, Math.round(p.rx * 0.28)) });
+      for (let x = p.cx - p.rx; x <= p.cx + p.rx; x++) {
+        const y = p.cy + p.ry;
+        if (PK.bayer(x, y) < 0.6) PK.px(x, y + 1, fol[0]);
+      }
+    });
+    petals.forEach((pt) => {
+      const p = pads[pt.p % 4];
+      PK.px(p.cx + Math.round(pt.dx * p.rx), p.cy + Math.round(pt.dy * p.ry), pt.p % 3 === 0 ? blossom2 : blossom1);
+    });
+  }
+
+  function drawBird(b, t) {
+    const flap = Math.sin(t * 5 + b.ph) > 0;
+    const c = "#3d4666";
+    PK.px(b.x, b.y, c);
+    PK.px(b.x + 3, b.y, c);
+    if (flap) { PK.px(b.x + 1, b.y + 1, c); PK.px(b.x + 2, b.y + 1, c); }
+    else { PK.px(b.x + 1, b.y - 1, c); PK.px(b.x + 2, b.y - 1, c); }
+  }
+
+  PK.loop((t, dt) => {
+    PK.blit(bg);
+    const wind = windSpeed(t);
+    for (const c of clouds) {
+      c.x += c.spd * (0.7 + wind / 30) * dt;
+      if (c.x > view.W + 2) c.x = -(c.img.width + 2);
+      PK.blit(c.img, c.x, c.y);
+    }
+    for (const b of birds) {
+      b.x -= b.spd * dt * (0.8 + wind / 40);
+      if (b.x < -5) { b.x = view.W + 4; b.y = Math.round(view.H * (0.1 + (b.ph % 1) * 0.12)); }
+      drawBird(b, t);
+    }
+    drawTree(t);
+    for (const g of tufts) {
+      const off = Math.round(Math.sin(t * 2.2 + g.ph) * 0.6 + wind / 24);
+      PK.px(g.x, g.y - 1, R.foliage[1]);
+      PK.px(g.x + (off > 0 ? 1 : 0), g.y - g.h, R.foliage[2]);
+      PK.px(g.x + 1, g.y - 1, R.foliage[2]);
+      PK.px(g.x + 1 + (off > 0 ? 1 : 0), g.y - g.h, R.foliage[1]);
+    }
+    for (const p of leaves.particles) {
+      p.vx = wind * (0.55 + p.k * 0.65);
+      p.vy = Math.sin(t * 1.6 + p.k * 40) * 1.8 + p.k * 1.2 - 0.6;
+    }
+    for (const p of petalsDrift.particles) {
+      p.vx = wind * (0.45 + p.k * 0.5);
+      p.vy = Math.sin(t * 1.2 + p.k * 40) * 1.4 + p.k * 1.0 - 0.4;
+    }
+    for (const p of streaks.particles) p.vx = wind * (0.95 + p.k * 0.7);
+    streaks.step(dt); streaks.streaks(["#bcd8ee", "#eef6fc"]);
+    leaves.step(dt);
+    for (const p of leaves.particles) {
+      PK.px(p.x, p.y, R.foliage[3]);
+      PK.px(p.x + 1, p.y + 1, R.foliage[1]);
+    }
+    petalsDrift.step(dt);
+    for (const p of petalsDrift.particles) {
+      PK.px(p.x, p.y, blossom1);
+      PK.px(p.x + 1, p.y, blossom2);
+    }
+  });
+})();
+</script>
+</body>
+</html>

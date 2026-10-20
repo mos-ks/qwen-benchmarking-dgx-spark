@@ -817,5 +817,33 @@
   "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10 + lint rule, thinking off after the plan, serial",
   "score": 1.0,
   "seconds": 50
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ledger-cents",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10.1, serial",
+  "score": 1.0,
+  "seconds": 70
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "ringbuf-c",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10.1, serial",
+  "score": 1.0,
+  "seconds": 70
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "wordfreq-cli",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10.1, serial",
+  "score": 1.0,
+  "seconds": 95
+ },
+ {
+  "suite": "coding_agents_oc",
+  "case": "duration-module",
+  "arm": "Qwen3.8-Flash-Next + OpenCode + kit v10.1, serial",
+  "score": 1.0,
+  "seconds": 75
  }
 ]

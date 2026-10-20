@@ -106,7 +106,7 @@ footer li + li { margin-top: 4px; }
     <article class="stat"><h2>Real-repository features</h2><p class="big">&nbsp;</p><p>&nbsp;</p></article>
     <article class="stat"><h2>Front-end briefs</h2><p class="big">&nbsp;</p><p>&nbsp;</p></article>
   </div>
-  <p class="fine">Qwen figures are the live configuration (kit v10 + lint rule), one session at a time; times are the median of its 1 to 3 runs per case.</p>
+  <p class="fine">Qwen figures are kit v10 + lint rule, the configuration benchmarked in full, one session at a time; times are the median of its 1 to 3 runs per case. The live kit (v10.1) adds web search, image input and fixes for Windows.</p>
 
   <section aria-labelledby="fe-title">
     <h2 id="fe-title">Front-end briefs</h2>
@@ -130,7 +130,7 @@ footer li + li { margin-top: 4px; }
 
   <section aria-labelledby="tried-title">
     <h2 id="tried-title">Tried, and not better</h2>
-    <p class="intro">Same model, same tasks; each was measured against the live configuration and dropped.</p>
+    <p class="intro">Same model, same tasks; each was measured against the kit of its time and dropped.</p>
     <ul class="tried">
       <li><b>DeepSeek Harness 0.2</b><span>Slower on 7 of 10 coding cases and 0.90 on hidden tests; it ended one session early, mid-task.</span></li>
       <li><b>Thinking off after the plan</b><span>One run matched Opus's time, the next took 2.9 times as long while looping on failing tests; front-end scores fell to 6.3.</span></li>
@@ -152,9 +152,9 @@ footer li + li { margin-top: 4px; }
     <div>
       <h2>More</h2>
       <ul>
-        <li><a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark#readme">Every version and run, with caveats</a></li>
+        <li><a href="docs/HISTORY.md">Every version and run, with caveats</a></li>
         <li>Data: <a href="results/data/fullstack_runs.json">coding</a>, <a href="results/data/realrepo_runs.json">real repositories</a>, <a href="results/data/visual_runs.json">front-end briefs</a></li>
-        <li><a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark/tree/main/harness">The harness kit</a> and its <a href="https://github.com/mos-ks/qwen-benchmarking-dgx-spark/tree/main/harness/installers">one-click installers</a></li>
+        <li>The harness: <a href="harness/AGENTS.md">its rules</a>, <a href="harness/plugins/visual-supervisor.js">the supervisor plugin</a> and <a href="harness/installers/README.md">the one-click installers</a></li>
       </ul>
     </div>
   </footer>
