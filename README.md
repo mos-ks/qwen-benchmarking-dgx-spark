@@ -13,7 +13,8 @@ judge that knew which model built each page (not blind).
 ## Results
 
 Kit v10 + lint rule ran every benchmark once on 2026-10-12, one session at a time, offline, with the
-config the Spark serves.
+config the Spark serves. This table is that one full run; the [results site](https://mos-ks.github.io/qwen-benchmarking-dgx-spark/)
+shows the median of all 1 to 3 runs per case with the same kit, so its times differ a little.
 
 | Benchmark | Qwen3.8-Flash-Next + kit | Opus 5.5 |
 |---|---|---|
