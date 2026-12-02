@@ -7,7 +7,7 @@
 <style>
   :root { --bg: #fafafa; --fg: #1d1d1f; --muted: #5f6368; --code: #eef0f3; }
   @media (prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #ececec; --muted: #9aa0a6; --code: #232323; } }
-  body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; max-width: 72rem; margin: 2rem auto; padding: 0 16px; }
+  body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 2rem clamp(16px, 4vw, 48px); }
   code, pre { background: var(--code); border-radius: 6px; font: 14px/1.4 ui-monospace, monospace; }
   pre { padding: .8rem 1rem; overflow-x: auto; }
   p.note { color: var(--muted); }
