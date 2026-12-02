@@ -5,6 +5,48 @@ tables, as written when each run finished. Scores for the visual briefs come fro
 judge, which knew which model built each page (not blind). "Live kit" in the sections below means the
 kit live at the time of writing: kit v10 + lint rule from 2026-10-12, kit v10.1 from 2026-10-16.
 
+## Bug fixes in public repositories: kit against a bash-only harness (2026-11-27)
+
+Does the kit help on real bug reports, compared with a bare agent loop on the same model? Both arms drove
+Qwen3.8-Flash-Next on 30 held-out bug-fix tasks from FreshSWE: issues from four public Python
+repositories (litestar 8, pydantic-settings 8, sqlite-utils 8, urllib3 6), chosen so that four sizes of
+reference fix are equally represented. Each task runs in a sandbox at the commit before the fix, offline,
+with its dependencies installed. The agent gets the issue text and nothing about tests. The task's own
+tests grade the result: the merged pull request's tests must pass and the rest of the suite must keep
+passing. Arm "kit" is OpenCode 1.18.35 with kit v10.1 running inside the sandbox, 30 minutes per task (web
+search dropped, the sandbox is offline). Arm "bash" is a minimal harness whose only tool runs a shell
+command: 60 minutes, 80 turns, history compacted from 14k tokens. Both arms ran two sessions at once, so
+minutes here are not the single-session times used elsewhere in this repository.
+
+| Per task | Kit | Bash harness |
+|---|---|---|
+| Solved | 15 of 30 | 14 of 30 |
+| Minutes (sandbox setup and grading included) | 8.3 | 23.0 |
+| Model calls | 38 | 64 |
+| Output tokens | 12k | 50k |
+| Sessions cut by the time limit | 0 | 0 |
+
+| Size of the reference fix | Tasks | Kit | Bash |
+|---|---|---|---|
+| 1 to 5 lines | 8 | 6 | 6 |
+| 6 to 15 lines | 8 | 7 | 6 |
+| 16 to 49 lines | 7 | 2 | 2 |
+| 50 lines or more | 7 | 0 | 0 |
+
+- **One run of each arm. The solve counts are not significantly different**: 12 tasks both solved, 3 only
+  the kit, 2 only the bash harness (sign test p = 1.0). Two runs of one setup on tasks like these flip
+  about 10% of them, so only a paired run on the same tasks with a sign test can show a kit change helps.
+- **The kit gets there 2.8 times faster with a quarter of the output tokens.**
+- **Neither solves a large fix.** Nothing at 50 lines or more, 2 of 7 at 16 to 49. The kit's sessions on
+  the largest tasks ended after 12 minutes on average with "done", well inside the limit. Of its 12
+  failures at 16 lines or more, 4 are tests that import a private name the issue never gives, about 7 fix
+  one part of the issue or one code path and miss another, and 1 never edited the source.
+- **Not slow to start, and no history summaries.** 42% of a kit session went by before its first edit
+  (3.4 of 7.0 minutes). The largest context was 87k tokens, so OpenCode never compacted a session: it
+  compacts at the context size minus the output limit (230k here), and its pruning of old tool output is
+  off unless configured.
+- Output tokens of the bash arm come from a request log and include sessions that ran twice.
+
 ## Full run of the live kit (2026-10-12)
 
 The bar: one configuration that scores at least 8 on every pixel-art brief and passes every coding case,
@@ -504,4 +546,10 @@ Small samples (2 to 3 runs per cell); treat differences under about one point as
   in 23.4 min, and one run that ended its turn after 4.4 minutes with no page, on a made-up
   "Discarded invalid parameters" warning. The supervisor acts only once a page exists, so nothing sent
   that run back. The full benchmark has not been rerun on v10.1.
+- Bug fixes in public repositories (2026-11-27): kit v10.1 solved 15 of 30 FreshSWE tasks against 14 for a
+  bash-only harness on the same model, in 8.3 against 23.0 minutes a task; neither solved a fix of 50 lines
+  or more. One run each, not significant (sign test p = 1.0). See
+  [Bug fixes in public repositories](#bug-fixes-in-public-repositories-kit-against-a-bash-only-harness-2026-11-27).
+  Next: a candidate rule for issue fixes (list every behavior the issue asks for, a failing test first, a
+  passing test per item before finishing), in a paired run against v10.1 on the same 30 tasks.
 - This repository is updated as runs finish.

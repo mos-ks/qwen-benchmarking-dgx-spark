@@ -59,6 +59,7 @@ figure.qwen figcaption .score { color: var(--accent); }
 .empty { display: grid; place-items: center; aspect-ratio: 16 / 10; border: 1px dashed var(--line); border-radius: 8px; font-size: 14px; color: var(--ink-2); }
 
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.table-wrap + .table-wrap { margin-top: 16px; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 th, td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 tbody tr:last-child > * { border-bottom: 0; }
@@ -127,6 +128,14 @@ footer li + li { margin-top: 4px; }
     <ol class="notes" id="rr-notes"></ol>
   </section>
 
+  <section aria-labelledby="bf-title">
+    <h2 id="bf-title">Bug fixes in public repositories</h2>
+    <p class="intro" id="bf-intro">The kit (OpenCode 1.18.35 + kit v10.1) against a bash-only agent loop on the same model. Held-out bug reports from FreshSWE, each in a sandbox at the commit before the fix, offline. The agent gets the issue text and nothing about tests; the task's own tests decide.</p>
+    <div class="table-wrap"><table id="bf"><caption class="sr">Bug fixes: solved tasks and cost per task, kit against a bash-only harness</caption></table></div>
+    <div class="table-wrap"><table id="bf-size"><caption class="sr">Bug fixes solved by size of the reference fix</caption></table></div>
+    <ol class="notes" id="bf-notes"></ol>
+  </section>
+
   <section aria-labelledby="tried-title">
     <h2 id="tried-title">Tried, and not better</h2>
     <p class="intro">Same model, same tasks; each was measured against the kit of its time and dropped.</p>
@@ -152,7 +161,7 @@ footer li + li { margin-top: 4px; }
       <h2>More</h2>
       <ul>
         <li><a href="docs/HISTORY.md">Every version and run, with caveats</a></li>
-        <li>Data: <a href="results/data/fullstack_runs.json">coding</a>, <a href="results/data/realrepo_runs.json">real repositories</a>, <a href="results/data/visual_runs.json">front-end briefs</a></li>
+        <li>Data: <a href="results/data/fullstack_runs.json">coding</a>, <a href="results/data/realrepo_runs.json">real repositories</a>, <a href="results/data/bugfix_runs.json">bug fixes</a>, <a href="results/data/visual_runs.json">front-end briefs</a></li>
         <li>The harness: <a href="harness/AGENTS.md">its rules</a>, <a href="harness/plugins/visual-supervisor.js">the supervisor plugin</a> and <a href="harness/installers/README.md">the one-click installers</a></li>
       </ul>
     </div>
@@ -263,6 +272,33 @@ footer li + li { margin-top: 4px; }
     });
   }
 
+  function bugfix(d) {
+    const [kit, bash] = ["kit", "bash"].map((a) => d.arms.find((x) => x.arm === a));
+    const repos = Object.entries(d.repositories).map(([r, n]) => `${r} ${n}`).join(", ");
+    const day = new Date(d.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    document.getElementById("bf-intro").append(` ${d.tasks} tasks from four Python repositories (${repos}), run on ${day}.`);
+    const td = (text, cls) => el("td", { className: cls || "", textContent: text });
+    const k = (n) => `${Math.round(n / 1000)}k`;
+    const rows = [
+      ["Solved", `${kit.solved} of ${d.tasks}`, `${bash.solved} of ${d.tasks}`],
+      ["Minutes per task", kit.minutes_per_task.toFixed(1), bash.minutes_per_task.toFixed(1)],
+      ["Model calls per task", Math.round(kit.model_calls_per_task), Math.round(bash.model_calls_per_task)],
+      ["Output tokens per task", k(kit.output_tokens_per_task), k(bash.output_tokens_per_task)],
+      ["Time limit per task", `${kit.limit_minutes} min, none reached`, `${bash.limit_minutes} min, none reached`],
+    ];
+    table("bf", ["Per task", "Kit", "Bash"], rows, (r) => [el("th", { scope: "row", textContent: r[0] }), td(r[1], "qwen"), td(r[2])]);
+    table("bf-size", ["Size of the reference fix", "Tasks", "Kit", "Bash"], d.by_fix_size, (s) => [
+      el("th", { scope: "row", textContent: `${s.lines} lines` }), td(s.tasks), td(s.kit, "qwen"), td(s.bash),
+    ]);
+    const p = d.paired, notes = document.getElementById("bf-notes");
+    [
+      `One run of each arm, so the solve counts are not significantly different: ${p.both} tasks both solved, ${p.kit_only} only the kit, ${p.bash_only} only the bash harness (sign test p = ${p.sign_test_p.toFixed(1)}). Two runs of one setup flip about 10% of such tasks; only paired runs on the same tasks decide.`,
+      `The kit is ${(bash.minutes_per_task / kit.minutes_per_task).toFixed(1)} times faster with a quarter of the output tokens. Minutes include sandbox setup and grading, with ${d.sessions_at_once} sessions at once in both arms.`,
+      "Neither solves a large fix. The kit's sessions on the largest tasks ended after about 12 minutes with \"done\", well inside the limit, most with one part of the issue fixed and another missed.",
+      `No history was summarised: the largest kit context was ${k(d.kit_sessions.largest_context_tokens)} tokens, far below where OpenCode compacts.`,
+    ].forEach((t) => notes.appendChild(el("li", { textContent: t })));
+  }
+
   function frontend(rows) {
     const slug = (run) => run.split(" · ").slice(1).join(" · ").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     const path = (kind, r) => `results/${kind}/${r.brief.toLowerCase()}/${slug(r.run)}/`;
@@ -289,6 +325,7 @@ footer li + li { margin-top: 4px; }
   const load = (f) => fetch(`results/data/${f}`).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
   load("fullstack_runs.json").then(coding).catch(() => document.getElementById("fs-notes").append(el("li", { textContent: "Could not load the coding results." })));
   load("realrepo_runs.json").then(realrepo).catch(() => document.getElementById("rr-notes").append(el("li", { textContent: "Could not load the repository results." })));
+  load("bugfix_runs.json").then(bugfix).catch(() => document.getElementById("bf-notes").append(el("li", { textContent: "Could not load the bug-fix results." })));
   load("visual_runs.json").then(frontend).catch(() => document.getElementById("briefs").append(el("p", { textContent: "Could not load the front-end results." })));
 })();
 </script>

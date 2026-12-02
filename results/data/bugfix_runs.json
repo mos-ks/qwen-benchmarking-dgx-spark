@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-27",
+  "model": "Qwen3.8-Flash-Next",
+  "task_source": "FreshSWE",
+  "tasks": 30,
+  "repositories": {
+    "litestar": 8,
+    "pydantic-settings": 8,
+    "sqlite-utils": 8,
+    "urllib3": 6
+  },
+  "runs_per_arm": 1,
+  "sessions_at_once": 2,
+  "arms": [
+    {
+      "arm": "kit",
+      "label": "OpenCode 1.18.35 + kit v10.1",
+      "limit_minutes": 30,
+      "solved": 15,
+      "minutes_per_task": 8.3,
+      "model_calls_per_task": 38.0,
+      "output_tokens_per_task": 12199,
+      "cut_by_time_limit": 0
+    },
+    {
+      "arm": "bash",
+      "label": "Bash-only harness",
+      "limit_minutes": 60,
+      "solved": 14,
+      "minutes_per_task": 23.0,
+      "model_calls_per_task": 63.6,
+      "output_tokens_per_task": 50091,
+      "cut_by_time_limit": 0
+    }
+  ],
+  "by_fix_size": [
+    {
+      "lines": "1 to 5",
+      "tasks": 8,
+      "kit": 6,
+      "bash": 6
+    },
+    {
+      "lines": "6 to 15",
+      "tasks": 8,
+      "kit": 7,
+      "bash": 6
+    },
+    {
+      "lines": "16 to 49",
+      "tasks": 7,
+      "kit": 2,
+      "bash": 2
+    },
+    {
+      "lines": "50 or more",
+      "tasks": 7,
+      "kit": 0,
+      "bash": 0
+    }
+  ],
+  "paired": {
+    "both": 12,
+    "kit_only": 3,
+    "bash_only": 2,
+    "neither": 13,
+    "sign_test_p": 1.0
+  },
+  "kit_sessions": {
+    "minutes_to_first_edit": 3.4,
+    "agent_minutes": 7.0,
+    "largest_context_tokens": 87111,
+    "compacted_sessions": 0
+  }
+}

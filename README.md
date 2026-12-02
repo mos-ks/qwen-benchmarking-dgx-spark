@@ -34,6 +34,21 @@ shows the median of all 1 to 3 runs per case with the same kit, so its times dif
 - **The misses are drawing faults that survive the critique rounds**: a boxy rock, a chimney-thin
   windmill tower, a tree with four small foliage pads.
 
+**Bug fixes in public repositories (2026-11-27).** Same model, 30 held-out bug-fix tasks from FreshSWE
+(issues in litestar, pydantic-settings, sqlite-utils and urllib3), graded by each task's own tests:
+
+| Per task | Kit v10.1 | Bash-only harness |
+|---|---|---|
+| Solved | 15 of 30 | 14 of 30 |
+| Minutes | 8.3 | 23.0 |
+| Output tokens | 12k | 50k |
+| Solved with a reference fix of 50+ lines | 0 of 7 | 0 of 7 |
+
+One run of each arm: the solve counts are not significantly different (3 tasks only the kit solved, 2
+only the bash harness, sign test p = 1.0). The kit is 2.8 times faster with a quarter of the tokens, and
+neither handles large fixes. Method, sizes and what the failures were:
+[`docs/HISTORY.md`](docs/HISTORY.md#bug-fixes-in-public-repositories-kit-against-a-bash-only-harness-2026-11-27).
+
 | | Opus 5.5 | Qwen3.8-Flash-Next + kit v10 + lint rule |
 |---|---|---|
 | Bonsai (Opus 9.0, Qwen 8.0) | ![Opus bonsai](results/screenshots/bonsai/opus-5-5-claude-code-ref/desktop-1.png) | ![Qwen bonsai](results/screenshots/bonsai/qwen3-8-flash-next-kit-v10-lint-rule-1/desktop-1.png) |
