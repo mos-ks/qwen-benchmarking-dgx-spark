@@ -10,11 +10,8 @@ These rules apply in every project. A project's own AGENTS.md adds to them and w
 - Never say a task is done, working, fixed or verified unless the check command passed in this session. Paste the last lines of its output in your final message.
 - If a check fails, say what is broken. Do not describe failing work as complete.
 - Bundling, exporting or compiling is not running. For an app, start it or render it in a test and read the output.
-- Say how you checked. A page's text snapshot (`playwright-cli snapshot`) shows its structure, not how it
-  looks: take a screenshot and look at it before you describe a page's appearance, and never say you saw
-  what you only read.
-- If a tool a check needs is missing (Playwright, a test runner, a linter), install it the project's way and
-  run the check. Do not skip the check.
+- Say how you checked. A page's text snapshot (`playwright-cli snapshot`) shows its structure, not how it looks: take a screenshot and look at it before you describe a page's appearance, and never say you saw what you only read.
+- If a tool a check needs is missing (Playwright, a test runner, a linter), install it the project's way and run the check. Do not skip the check.
 
 ## Read before you write
 
@@ -46,21 +43,11 @@ These rules apply in every project. A project's own AGENTS.md adds to them and w
 
 ## Working without a human in the loop
 
-- Do not ask the user questions mid-task: there may be nobody to answer. Pick the most sensible
-  default, build it, and state the choice in your final message.
-- Stay inside the project directory. Paths outside it are denied. Put scratch files (seed scripts,
-  smoke-test databases) in `.scratch/` inside the project, never in `/tmp`.
-- Skills written for a human in the loop (plan documents, design interviews, hand-offs, approval
-  steps): follow their technical steps and skip the ceremony. Write no plan files unless asked.
-- Start a server in the background on a line of its own, with its own log, poll until it answers,
-  and stop it when you are done: `(setsid nohup ./start.sh > .server.log 2>&1 < /dev/null &)`. A
-  server in the foreground, or a background job that still writes to the terminal, blocks the tool
-  for two minutes. In PowerShell on Windows: `$p = Start-Process -PassThru -WindowStyle Hidden cmd
-  -ArgumentList '/c', 'npm run dev > .server.log 2>&1'; $p.Id | Set-Content .server.pid`, and stop it with
-  `taskkill /T /F /PID (Get-Content .server.pid)`. Never pipe or capture (`| ...`, `2>&1 | ...`, `$x = ...`)
-  a command that starts a server or a browser: the pipe waits for it to exit.
-- An app served by a bundler (Vite, Next) only renders through its dev server: start it, then check the
-  page at its URL (`look http://localhost:5173 --goal "..."`), not by opening `index.html` as a file.
+- Do not ask the user questions mid-task: there may be nobody to answer. Pick the most sensible default, build it, and state the choice in your final message.
+- Stay inside the project directory. Paths outside it are denied. Put scratch files (seed scripts, smoke-test databases) in `.scratch/` inside the project, never in `/tmp`.
+- Skills written for a human in the loop (plan documents, design interviews, hand-offs, approval steps): follow their technical steps and skip the ceremony. Write no plan files unless asked.
+- Start a server in the background on a line of its own, with its own log, poll until it answers, and stop it when you are done: `(setsid nohup ./start.sh > .server.log 2>&1 < /dev/null &)`. A server in the foreground, or a background job that still writes to the terminal, blocks the tool for two minutes. In PowerShell on Windows: `$p = Start-Process -PassThru -WindowStyle Hidden cmd -ArgumentList '/c', 'npm run dev > .server.log 2>&1'; $p.Id | Set-Content .server.pid`, and stop it with `taskkill /T /F /PID (Get-Content .server.pid)`. Never pipe or capture (`| ...`, `2>&1 | ...`, `$x = ...`) a command that starts a server or a browser: the pipe waits for it to exit.
+- An app served by a bundler (Vite, Next) only renders through its dev server: start it, then check the page at its URL (`look http://localhost:5173 --goal "..."`), not by opening `index.html` as a file.
 - Keep test suites fast (under 30 seconds): start a test server once per module, not once per test.
 
 ## When stuck
